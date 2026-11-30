@@ -356,7 +356,6 @@
     <string name="action_open">Abrir</string>
 
     <string name="doc_copy_body">Copiar contenido</string>
-    <string name="doc_ad_privacy_options">Opciones de privacidad de anuncios</string>
 
     <string name="vm_split_no_pages">Selecciona páginas para extraer</string>
     <string name="vm_merge_need_two">Selecciona al menos 2 PDFs para combinar</string>

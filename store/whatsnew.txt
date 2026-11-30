@@ -1,0 +1,74 @@
+Release notes — rename to OCR API Server (Play Console "What's new").
+One block per language; keep each under ~500 characters when pasting per locale.
+
+=== en-US ===
+• ClarityPDF is now OCR API Server, with a new icon. Start the OCR API from the top of the home screen.
+• Ads removed: no ads and no ad tracking.
+• Always on: the API restarts after the app is closed, the process is killed or the device reboots.
+• Other apps can start / stop the API with an Intent.
+• /ocr returns per-line text and position (blocks / box), image size, and accepts dpi.
+• Vertical Japanese OCR; more Tesseract / PaddleOCR languages.
+
+=== ja-JP ===
+• ClarityPDF は「OCR APIサーバー」に生まれ変わりました（新アイコン）。ホーム最上部から OCR API を開始できます。
+• 広告を廃止しました（広告表示・広告用トラッキングなし）。
+• 常時稼働: アプリ終了・プロセス終了・端末再起動後も API が自動で再開します。
+• 他アプリから Intent で API を開始・停止できます。
+• /ocr が行ごとのテキストと位置（blocks / box）、画像サイズを返し、dpi を指定できます。
+• 縦書き日本語の OCR に対応。Tesseract / PaddleOCR の対応言語を拡充。
+
+=== fr-FR ===
+• ClarityPDF devient Serveur API OCR, avec une nouvelle icône. Démarrez l'API OCR en haut de l'accueil.
+• Publicités supprimées : aucune pub ni suivi publicitaire.
+• Toujours actif : l'API redémarre après fermeture de l'appli ou redémarrage.
+• D'autres applis peuvent démarrer / arrêter l'API via un Intent.
+• /ocr renvoie texte et position par ligne (blocks / box), taille d'image, et accepte dpi.
+• OCR du japonais vertical ; plus de langues Tesseract / PaddleOCR.
+
+=== de-DE ===
+• ClarityPDF heißt jetzt OCR-API-Server, mit neuem Symbol. OCR-API oben auf der Startseite starten.
+• Werbung entfernt: keine Anzeigen, kein Werbe-Tracking.
+• Dauerbetrieb: Die API startet nach Schließen der App, Prozessende oder Neustart automatisch neu.
+• Andere Apps können die API per Intent starten / stoppen.
+• /ocr liefert Text und Position pro Zeile (blocks / box) und Bildgröße; dpi einstellbar.
+• OCR für vertikales Japanisch; mehr Sprachen für Tesseract / PaddleOCR.
+
+=== es-ES ===
+• ClarityPDF ahora es Servidor API OCR, con nuevo icono. Inicia la API OCR desde la parte superior del inicio.
+• Anuncios eliminados: sin anuncios ni rastreo publicitario.
+• Siempre activo: la API se reanuda tras cerrar la app, finalizar el proceso o reiniciar.
+• Otras apps pueden iniciar / detener la API con un Intent.
+• /ocr devuelve texto y posición por línea (blocks / box) y tamaño de imagen; admite dpi.
+• OCR de japonés vertical; más idiomas en Tesseract / PaddleOCR.
+
+=== it-IT ===
+• ClarityPDF ora è Server API OCR, con una nuova icona. Avvia l'API OCR in alto nella home.
+• Pubblicità rimossa: niente annunci né tracciamento pubblicitario.
+• Sempre attivo: l'API riparte dopo la chiusura dell'app, l'arresto del processo o il riavvio.
+• Altre app possono avviare / arrestare l'API tramite Intent.
+• /ocr restituisce testo e posizione per riga (blocks / box) e dimensioni immagine; supporta dpi.
+• OCR del giapponese verticale; più lingue per Tesseract / PaddleOCR.
+
+=== pt-BR ===
+• ClarityPDF agora é Servidor API OCR, com novo ícone. Inicie a API OCR no topo da tela inicial.
+• Anúncios removidos: sem anúncios nem rastreamento publicitário.
+• Sempre ativo: a API volta após fechar o app, encerrar o processo ou reiniciar o aparelho.
+• Outros apps podem iniciar / parar a API via Intent.
+• /ocr retorna texto e posição por linha (blocks / box) e tamanho da imagem; aceita dpi.
+• OCR de japonês vertical; mais idiomas no Tesseract / PaddleOCR.
+
+=== zh-CN ===
+• ClarityPDF 现更名为「OCR API 服务器」，并启用新图标。可在主页顶部启动 OCR API。
+• 已移除广告：无广告，无广告跟踪。
+• 常驻运行：关闭应用、进程被结束或设备重启后，API 会自动恢复。
+• 其他应用可通过 Intent 启动或停止 API。
+• /ocr 返回每行文字与位置（blocks / box）及图片尺寸，并支持 dpi 参数。
+• 支持日语竖排 OCR；扩充 Tesseract / PaddleOCR 支持的语言。
+
+=== ko-KR ===
+• ClarityPDF가 「OCR API 서버」로 새롭게 바뀌었습니다(새 아이콘). 홈 상단에서 OCR API를 시작할 수 있습니다.
+• 광고 제거: 광고 및 광고 추적이 없습니다.
+• 상시 실행: 앱 종료·프로세스 종료·재부팅 후에도 API가 자동으로 다시 시작됩니다.
+• 다른 앱에서 Intent로 API를 시작·정지할 수 있습니다.
+• /ocr이 줄별 텍스트와 위치(blocks / box), 이미지 크기를 반환하며 dpi를 지정할 수 있습니다.
+• 일본어 세로쓰기 OCR 지원, Tesseract / PaddleOCR 지원 언어 확대.

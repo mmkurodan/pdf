@@ -14,10 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
-import com.google.android.gms.ads.MobileAds
 import com.micklab.pdf.api.OcrApiService
 import com.micklab.pdf.core.LocaleManager
-import com.micklab.pdf.ui.ads.ConsentManager
 import com.micklab.pdf.ui.navigation.PdfApp
 import com.micklab.pdf.ui.theme.PdfToolsTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,10 +34,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // まず UMP 同意を取得し、広告リクエストが許可されてから AdMob を初期化する。
-        ConsentManager.gatherConsent(this) {
-            Thread { MobileAds.initialize(applicationContext) }.start()
-        }
         enableEdgeToEdge()
         maybeRequestLegacyStoragePermission()
         // The API server is meant to be always-on: if it was left enabled but the

@@ -337,7 +337,6 @@
     <string name="edit_result_applied">已应用 %1$d / %2$d</string>
     <string name="action_open">打开</string>
     <string name="doc_copy_body">复制正文</string>
-    <string name="doc_ad_privacy_options">广告隐私选项</string>
     <string name="vm_split_no_pages">请选择要提取的页面</string>
     <string name="vm_merge_need_two">请至少选择 2 个 PDF 进行合并</string>
     <string name="vm_reorder_no_pages">无页面</string>

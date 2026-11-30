@@ -337,7 +337,6 @@
     <string name="edit_result_applied">Applicato %1$d / %2$d</string>
     <string name="action_open">Apri</string>
     <string name="doc_copy_body">Copia contenuto</string>
-    <string name="doc_ad_privacy_options">Opzioni privacy annunci</string>
     <string name="vm_split_no_pages">Seleziona pagine da estrarre</string>
     <string name="vm_merge_need_two">Seleziona almeno 2 PDF da unire</string>
     <string name="vm_reorder_no_pages">Nessuna pagina</string>

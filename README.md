@@ -7,6 +7,7 @@ OCR は端末内で実行し（Tesseract / PaddleOCR / ローカル LLM Vision�
 画像変換・編集）も引き続き同じアプリ内で使えます。
 
 - パッケージ: `com.micklab.pdf` / 既定ポート: `8765`
+- 広告なし（AdMob / UMP は削除済み）
 - アイコン原版: `app_icon.jpeg`（1024px）
 
 ## 画面構成
@@ -108,6 +109,12 @@ ContextCompat.startForegroundService(context, intent)
 adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService \
   -a com.micklab.pdf.START_SERVICE --ei port 8765
 ```
+
+メーカー独自の自動起動制御（ZTE/Nubia の AutoLaunch など）で他アプリからの
+`startForegroundService` が拒否される端末では、透明な起動用 Activity
+`com.micklab.pdf/.api.ApiStartActivity` に同じ action（`com.micklab.pdf.START_SERVICE`、
+任意の int extra `port`）を `startActivity()` で送ってください。画面は表示されずに閉じ、
+前面に出たこのアプリ自身がサービスを起動します。
 
 呼び出し側はフォアグラウンド（画面表示中）である必要があります。Android 13 以降で
 本アプリに通知権限が無い場合もサービスは動作しますが、通知は表示されません

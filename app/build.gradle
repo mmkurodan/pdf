@@ -143,12 +143,6 @@ dependencies {
     // --- Image loading for thumbnails / previews ---
     implementation "io.coil-kt:coil-compose:2.7.0"
 
-    // --- Google Mobile Ads (AdMob) ---
-    implementation "com.google.android.gms:play-services-ads:23.6.0"
-
-    // --- User Messaging Platform (UMP) — GDPR/consent for AdMob ---
-    implementation "com.google.android.ump:user-messaging-platform:3.1.0"
-
     // --- Unit tests (pure JVM; run by :app:testDebugUnitTest) ---
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1"

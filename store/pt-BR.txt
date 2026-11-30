@@ -1,0 +1,70 @@
+Transforme seu celular em um servidor de API OCR. PDFs e imagens em JSON.
+
+Envie um PDF ou imagem e receba o texto reconhecido em JSON: uma API OCR sempre ativa no seu dispositivo Android.
+O OCR roda no dispositivo (Tesseract / PaddleOCR / LLM Vision local). Sem nuvem, sem custos, sem anúncios.
+Use via HTTP a partir de outros apps no aparelho ou de um PC na mesma Wi-Fi.
+
+---
+
+1. Visão geral
+Servidor API OCR (antigo ClarityPDF) transforma o Android em um backend de OCR.
+Toque em «Iniciar API» na tela inicial e o aparelho vira um servidor de API OCR (porta padrão 8765).
+Depois de iniciado, o serviço fica sempre ativo e volta sozinho após fechar o app ou reiniciar o aparelho.
+Inclui OCR, resumos e prompts de IA na tela, além de ferramentas de PDF (dividir, juntar, reordenar, converter em imagens, editar).
+
+---
+
+2. Para quem
+- Desenvolvedores que querem chamar OCR de seus apps ou scripts
+- Transcrever documentos e recibos sem sair do aparelho
+- Usuários que priorizam a privacidade e não querem enviar documentos à nuvem
+- Reaproveitar um celular antigo como servidor OCR na rede local
+
+---
+
+3. Recursos
+■ API OCR
+- POST /ocr (multipart) com PDF ou imagem: texto e confiança por página em JSON
+- Texto e posição por linha (blocks / box) e tamanho da imagem, para análise de layout
+- Parâmetros engine (tesseract / paddleocr / llm), lang (vários), dpi (36–600)
+- GET /health; URLs dos endpoints copiáveis com um toque
+- Iniciar / parar a partir de outros apps via Intent (com.micklab.pdf.START_SERVICE / STOP_SERVICE)
+
+■ Sempre ativo
+- Serviço em primeiro plano; reinicia após encerramento do processo, remoção da tarefa ou reinicialização
+- Um watchdog detecta paradas; o processamento continua com a tela desligada
+- Registro de inícios, paradas, requisições e erros
+
+■ Mecanismos e idiomas
+- Tesseract (leve): japonês (horizontal e vertical), inglês, chinês (simplificado/tradicional), coreano, grego, russo, árabe, hebraico, matemática
+- PaddleOCR (alta qualidade): japonês (horizontal e vertical), inglês, chinês (simplificado/tradicional), coreano, árabe, cirílico
+- LLM Vision: servidores compatíveis com Ollama / OpenAI, como o app complementar «LLM AI Server with llama.cpp»
+
+■ OCR / IA na tela
+- Extração que distingue texto incorporado e OCR, saída em JSON
+- Resumo de PDF (inteiro / por página) e prompts de IA livres (OCR→LLM / Vision)
+
+■ Ferramentas de PDF
+- Edição: texto, imagens, formas e desenhos; substituir ou apagar texto; inserir e excluir páginas
+- Fontes multilíngues (Noto e outras, SIL OFL) baixadas sob demanda; árabe e hebraico da direita para a esquerda
+- Dividir, juntar, reordenar, PDF→imagens, imagens→PDF. O original nunca é alterado
+
+Referência da API e exemplos:
+https://micklab.web.app/claritypdf-en.html
+
+---
+
+4. Como começar
+1. Toque em «Iniciar API» no topo da tela inicial.
+2. Toque no endpoint exibido (ex.: http://192.168.1.10:8765/ocr) para copiá-lo.
+3. Envie um arquivo do PC:
+   curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=por,eng"
+4. Para funcionamento contínuo estável, permita «Excluir da otimização de bateria».
+Os modelos de idioma OCR são baixados uma vez em Configurações → Configurações e modelos OCR.
+
+---
+
+5. Observações
+- A API não tem autenticação. Use apenas em redes locais confiáveis.
+- Os arquivos recebidos são processados no aparelho e descartados; nada é enviado aos servidores do desenvolvedor.
+- Sem anúncios e sem rastreamento. Rede usada só para o primeiro download de modelos e fontes e o servidor LLM configurado.

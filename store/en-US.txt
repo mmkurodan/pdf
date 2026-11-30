@@ -1,0 +1,70 @@
+Turn your phone into an OCR API server. PDFs & images to JSON text, on-device.
+
+Send a PDF or image and get the recognized text back as JSON — an always-on OCR API running on your Android device.
+OCR runs on the device (Tesseract / PaddleOCR / local LLM Vision). No cloud, no fees, no ads.
+Use it over HTTP from other apps on the same device or from PCs and tablets on the same Wi-Fi.
+
+---
+
+1. Overview
+OCR API Server (formerly ClarityPDF) turns Android into an OCR backend.
+Tap "Start API" on the home screen and the device becomes an OCR API server (default port 8765).
+Once started, it runs as an always-on service that comes back after the app is closed or the device reboots.
+On-screen OCR, summaries and AI prompts, plus PDF split / merge / reorder / rasterize / edit tools, are included in the same app.
+
+---
+
+2. Who it's for
+- Developers who want to call OCR from their own apps or scripts
+- Anyone who wants to transcribe documents and receipts without leaving the device
+- Privacy-minded users who don't want to upload documents to the cloud
+- People who want to reuse an old phone as an OCR server on their LAN
+
+---
+
+3. Key Features
+■ OCR API
+- POST /ocr (multipart) with a PDF or image; returns per-page text and confidence as JSON
+- Per-line text and position (blocks / box) plus image size — ready for layout analysis and coordinate-based post-processing
+- Choose engine (tesseract / paddleocr / llm), lang (multiple allowed) and dpi (36–600)
+- GET /health for health checks; tap an endpoint URL to copy it
+- Start / stop from other apps with an Intent (com.micklab.pdf.START_SERVICE / STOP_SERVICE)
+
+■ Always on
+- Runs as a foreground service and restarts after process kills, task removal and reboots
+- A watchdog detects stops and recovers; processing continues with the screen off
+- Status / log shows start, stop, request and error history
+
+■ OCR engines and languages
+- Tesseract (light): Japanese (horizontal & vertical), English, Chinese (Simplified/Traditional), Korean, Greek, Russian, Arabic, Hebrew, math
+- PaddleOCR (high quality): Japanese (horizontal & vertical), English, Chinese (Simplified/Traditional), Korean, Arabic, Cyrillic
+- LLM Vision: works with Ollama / OpenAI-compatible servers such as the companion app "LLM AI Server with llama.cpp"
+
+■ On-screen OCR / AI-OCR
+- Extract text while distinguishing embedded text from OCR, with JSON output
+- PDF summaries (whole file / per page) and custom AI prompts (OCR→LLM / Vision)
+
+■ PDF tools
+- Edit: add text, images, shapes and drawings; replace or delete existing text; insert or delete pages
+- Multilingual fonts (Noto and more, SIL OFL) downloaded on demand; right-to-left Arabic and Hebrew supported
+- Split, merge, reorder, PDF to images, images to PDF. Originals are never modified; results are always saved as new files
+
+Full API reference and examples:
+https://micklab.web.app/claritypdf-en.html
+
+---
+
+4. Getting Started
+1. Tap "Start API" at the top of the home screen.
+2. Tap the endpoint shown (e.g. http://192.168.1.10:8765/ocr) to copy it.
+3. Send a file from your PC:
+   curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=jpn,eng"
+4. For reliable always-on operation, allow "Exempt from battery optimization".
+Note: OCR language models are downloaded once from Settings → OCR settings and models.
+
+---
+
+5. Notes
+- The API has no authentication. Use it only on trusted local networks.
+- Received files are processed on the device and discarded afterwards. Nothing is sent to the developer's servers.
+- No ads and no tracking. Network access is limited to the first download of models and fonts and requests to your configured LLM server.

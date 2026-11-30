@@ -83,7 +83,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.micklab.pdf.R
-import com.micklab.pdf.ui.common.AdmobBanner
 import com.micklab.pdf.ui.navigation.PdfDestination
 
 private data class ToolEntry(
@@ -187,7 +186,6 @@ fun HomeScreen(
                 },
             )
         },
-        bottomBar = { AdmobBanner() },
     ) { padding ->
         Column(
             modifier = Modifier

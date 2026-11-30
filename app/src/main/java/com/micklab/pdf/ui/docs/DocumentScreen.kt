@@ -1,8 +1,5 @@
 package com.micklab.pdf.ui.docs
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,13 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.micklab.pdf.R
-import com.micklab.pdf.ui.ads.AdConsent
-import com.micklab.pdf.ui.ads.ConsentManager
 import com.micklab.pdf.ui.common.SectionCard
 import com.micklab.pdf.ui.common.ToolScaffold
 import com.micklab.pdf.ui.navigation.PdfDestination
@@ -50,13 +43,6 @@ fun DocumentScreen(destination: PdfDestination, onBack: () -> Unit) {
             OutlinedButton(onClick = { clipboard.setText(AnnotatedString(text)) }) {
                 Icon(Icons.Default.ContentCopy, null)
                 Text("  " + stringResource(R.string.doc_copy_body))
-            }
-            if (destination == PdfDestination.PRIVACY && AdConsent.privacyOptionsRequired) {
-                val activity = LocalContext.current.findActivity()
-                OutlinedButton(onClick = { activity?.let { ConsentManager.showPrivacyOptions(it) } }) {
-                    Icon(Icons.Default.PrivacyTip, null)
-                    Text("  " + stringResource(R.string.doc_ad_privacy_options))
-                }
             }
             SectionCard(title = stringResource(destination.titleRes)) {
                 Text(text, style = MaterialTheme.typography.bodyMedium)
@@ -108,105 +94,80 @@ private fun licensesForLang(lang: String) = when (lang) {
     else -> LICENSES_EN
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 private val MANUAL = """
 ■ 操作マニュアル
 
-── 共通 ──
-・ホームは上から「OCR API サーバー（状態・開始/停止・ポート・接続先）」「OCR / AI-OCR」「PDF 変換と構成」「PDF 作成と編集」「環境設定」「処理状況 / ログ」の順に並びます。各見出しをタップすると開閉し、中の機能を選べます。
-・入力ファイルは読み取りのみで、元ファイルは変更しません。結果は常に新しいファイルとして保存します。
-・出力先は各画面の「出力先」で選べます。未指定なら端末の「Download/PDFToolkit」に保存します。
-
-── PDF 作成と編集 ──
-■ PDF 編集（テキスト・画像・図形・描画の追加／既存文字の編集）
-1) 「PDF を選択」で編集する PDF を開くか、「白紙から新規作成」で用紙サイズ・背景色を指定して空ページを作成します。
-   ・既存 PDF を開いた時／新規作成時は、PDF の仕様上、テキストの追加・変更・移動でフォントや書式が元と変わる場合がある旨の注意が表示されます。
-2) プレビュー下部の「◀ 前／次 ▶」でページを移動します。
-3) テキストを追加: 「テキスト」欄に文字を入力（改行可）→ サイズ・色・スタイル・フォントを選び「追加」。プレビュー上に置かれるのでドラッグで移動します。
-4) 画像を追加: 「画像」で画像を選ぶとプレビューに配置されます。ドラッグで移動、拡大縮小・回転できます。
-5) 図形を追加: 「図形」で四角／楕円、枠線色・塗り・線の太さを選び、キャンバス上をドラッグして描きます。
-6) 描画: 「描画」でブラシの色・太さを選び、フリーハンドで描きます。
-7) 背景色: 「背景」で色を選び「適用」すると、ページ全体に背景色を敷きます。
-8) 既存の文字を編集: プレビュー上の文字をタップすると選択されます。「置換後の文」を入力、または「元の文字を削除」を選びます。サイズ・色・スタイル・フォントも変更できます。
-   ・同じ書体・同じ文字集合ならその場で置換します。
-   ・表示できない文字・移動・サイズ/色/フォント/スタイルの変更時は、元の書式（フォント・サイズ・色・スタイル）を引き継いで文全体を描き直します。明示的に変更しない限り元の見た目を保ちます。
-9) レイヤー: 追加・編集した項目は「レイヤー」に一覧表示されます。行をタップで選択、▲▼で重なり順の変更、× で削除できます。細い描画はタップ選択が難しいため、レイヤー一覧から選べます。
-10) 「決定」を押すと、その時点の編集を一時 PDF に反映し、実際の見た目でプレビューを更新します。図形・描画は「決定」後もレイヤーとして残り、いつでも選択・並べ替え・削除できます（最終保存時にまとめて反映）。
-11) 「適用して保存」で最終的な PDF を出力します。編集を保存せずに前の画面へ戻ろうとすると、確認が表示されます。
-※ テキストの追加・編集には埋め込みフォントの取得が必要です。書体は Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2（すべて SIL OFL）から選べ、テキストごとに指定できます。各書体は初回のみ通信し以後オフライン。未取得の書体は編集画面や「環境設定 → OCR 設定・モデル管理」から取得できます。アラビア語・ヘブライ語(右→左)は入力時に自動で連結整形・双方向並べ替えを行います。
-
-── PDF 変換と構成 ──
-・分解（ページ抽出）: PDF を開き、抽出したいページを選択 → 1 つにまとめる／ページごとに分ける、を選んで出力。
-・統合（結合）: 複数の PDF を選び、順序を整えて 1 つに結合します。
-・並べ替え: サムネイルをドラッグしてページ順を入れ替え、新しい PDF として保存します。
-・PDF 画像化: 各ページを PNG / JPEG に変換します。DPI（解像度）を指定できます。
-・画像 → PDF 化: 複数の画像を選び、順序を指定して 1 つの PDF にまとめます。
-
-── OCR / AI-OCR ──
-・OCR / テキスト抽出: PDF・画像から文字を抽出します。埋め込みテキスト（元からある文字）と OCR（画像認識）を区別して JSON でも出力します。エンジンは Tesseract / PaddleOCR から選べます。Tesseract は日本語・英語・中国語(簡体/繁体)・韓国語・ギリシャ語・ロシア語(キリル)・アラビア語・ヘブライ語・数式(equ)に対応し、PaddleOCR は日本語・英語・中国語(簡体)・韓国語に対応します（各言語モデルは初回のみ取得）。大きな文書はバックグラウンド実行が可能です。
-・PDF サマリ（要約）: ファイル全体・ページごとを LLM で要約します。「OCR→LLM」または「Vision（ページ画像を直接 LLM へ）」を選べます。
-・エンジンのモデル取得や LLM の接続先は「環境設定 → OCR 設定・モデル管理」で行います。OCR モデルが未取得のまま起動した場合は、設定画面への案内が表示されます（「今後表示しない」で非表示にできます）。
-
-── 環境設定 ──
-・OCR 設定・モデル管理: Tesseract / PaddleOCR の言語モデル取得（日本語・英語・中国語・韓国語）、編集用フォント（複数書体）の取得、LLM(Ollama / OpenAI 互換)の接続 URL・モデル選択・接続確認。順序は Tesseract → PaddleOCR → LLM です。
-・操作マニュアル / プライバシーポリシー / 権利表記: 本ドキュメント類（各画面で本文をコピーできます）。
-
-── オフラインについて ──
-・PDF・画像処理は端末内で完結します。通信するのは「OCR モデル・フォントの初回ダウンロード」と「LLM を利用する場合の設定サーバへの送信」だけです（既定の LLM 接続先は端末内 127.0.0.1）。
+── はじめに ──
+・このアプリは Android 端末を「OCR API サーバー」にします。PDF や画像を HTTP で送ると、認識した文字を JSON で返します。OCR は端末内（Tesseract / PaddleOCR / ローカル LLM Vision）で実行します。
+・ホームは上から「OCR API サーバー（状態・開始/停止・ポート・接続先）」「OCR / AI-OCR」「PDF 変換と構成」「PDF 作成と編集」「環境設定」「処理状況 / ログ」の順に並びます。2 つ目以降は見出しをタップすると開閉します。
+・最初に「環境設定 → OCR 設定・モデル管理」で使う言語の OCR モデルをダウンロードしてください（初回のみ通信）。モデルが未取得のまま起動すると設定画面への案内が表示されます（「今後表示しない」で非表示にできます）。
+・広告はありません。
 
 ── OCR API サーバー ──
-ホーム最上部の「API を開始」を押すと、この端末が OCR API サーバーになります。PDF や画像を送ると文字情報を JSON で返します。端末内の他アプリや、同じ LAN 上の PC・他端末から利用できます。
+■ 開始と停止
+1) ホーム最上部の「API を開始」をタップします。状態が「稼働中」になり、接続先（例: http://192.168.1.10:8765/ocr）が表示されます。タップでコピーできます。
+2) 同じ端末の他アプリは http://127.0.0.1:<ポート>、同じ Wi-Fi の PC・他端末は http://<端末IP>:<ポート> で接続します。
+3) 停止は「API を停止」、通知の「停止」、またはアプリごと止める「終了」です。
+・ポート（既定 8765）は停止中に変更できます。
+・「処理状況 / ログ」に開始・停止・リクエスト・エラーの履歴が表示されます（「クリア」で消去）。
 
 ■ 常時稼働
-・一度開始すると、アプリを閉じても通知付きのバックグラウンドサービスとして動き続け、プロセス終了後・端末再起動後も自動で再開します。止まるのは「API を停止」「終了」または通知の「停止」を押したときだけです。
+・一度開始すると、アプリを閉じても通知付きのバックグラウンドサービスとして動き続けます。プロセス終了・タスクのスワイプ削除・端末再起動の後も自動で再開し、ウォッチドッグが停止を検知して復帰させます。
+・止まるのは「API を停止」「終了」、通知の「停止」、他アプリからの STOP_SERVICE を受けたときだけです。
 ・ホームの「バッテリー最適化から除外する」を許可すると、スリープ中の応答と自動復帰が安定します。
-・ポートは停止中に変更できます。
+・OCR 処理中は WakeLock と Wi-Fi ロックを保持するため、画面オフでも処理は継続します。
+・稼働中であることを示すため通知権限が必要です（Android 13 以降）。
 
-■ 他アプリからの有効化（Intent）
-他アプリから次の明示的 Intent を送ると、画面を開かずに API を開始/停止できます（Android 11 以降は呼び出し側に <queries> が必要）。
+■ 他アプリからの開始/停止（Intent）
+他アプリから次の明示的 Intent を送ると、画面を開かずに API を開始/停止できます。Android 11 以降は呼び出し側の AndroidManifest.xml に <queries><package android:name="com.micklab.pdf"/></queries> が必要です。
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  （任意: int extra "port"、1024〜65535。省略時は保存済みポート）
   STOP : action = com.micklab.pdf.STOP_SERVICE
-  startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
+  送り方: startForegroundService(intent)（呼び出し側が画面表示中であること）
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
-  起動の確認は GET /health で行えます。
+・メーカー独自の自動起動制限（例: ZTE/Nubia の AutoLaunch）でサービスの直接起動が拒否される端末では、透明な起動用 Activity を使います。
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE（任意: int extra "port"）を startActivity(intent) で送ります。画面は表示されずすぐ閉じます。
+・起動の確認は GET /health で行えます。
 
 ■ エンドポイント
   POST http://<端末IP>:<ポート>/ocr
   POST http://127.0.0.1:<ポート>/ocr  （端末内からの場合）
+  GET  http://<端末IP>:<ポート>/health  → {"status":"ok"}
 
 ■ リクエスト形式
   Content-Type: multipart/form-data
-
   フィールド:
-    file   (必須) 画像ファイル（PNG/JPEG/WebP/BMP）または PDF
+    file   (必須)   画像（PNG/JPEG/WebP/BMP）または PDF
     engine (省略可) tesseract（既定）| paddleocr | llm
-    lang   (省略可) 言語コード、カンマ区切りで複数指定可（既定: eng）
-             例: eng / jpn / jpn,eng / chi_sim / kor
+    lang   (省略可) 言語コード。カンマ区切りで複数指定可（既定: eng）
+             例: eng / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (省略可) PDF のレンダリング解像度 36〜600（既定 150）
+  ※ 指定した engine と lang のモデルを事前にダウンロードしておく必要があります。engine=llm は LLM の接続設定が必要です。
 
-  ※ engine=tesseract で lang=jpn を使うには Tesseract 日本語モデルが必要です。
-  ※ engine=paddleocr / llm も同様に、各エンジンのモデル・設定が必要です。
-
-■ レスポンス（成功時 HTTP 200）
-  Content-Type: application/json
+■ レスポンス（成功時 HTTP 200, application/json）
   {
     "pages": [
       {
         "page": 1,
         "text": "認識されたテキスト",
-        "confidence": 0.95,
-        "source": "OCR"
+        "confidence": 0.92,
+        "source": "OCR",
+        "width": 1080,
+        "height": 2400,
+        "blocks": [
+          { "text": "1 行分のテキスト", "confidence": 0.95,
+            "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } }
+        ]
       }
     ],
     "engine": "Tesseract",
-    "languages": ["jpn"],
+    "languages": ["jpn", "eng"],
+    "dpi": 150,
     "pageCount": 1
   }
+・blocks は認識した行ごとのテキストと位置です。box は OCR した画像（width × height。PDF は dpi でレンダリングした後のサイズ）上のピクセル座標で、原点は左上です。
+・Tesseract と PaddleOCR は box を返します。位置を持たない LLM Vision では box を省略します。
 
 ■ エラーレスポンス
   HTTP 400: {"error":"Missing 'file' field"}    — file フィールドが未指定
@@ -215,29 +176,17 @@ private val MANUAL = """
   HTTP 500: {"error":"..."}                     — OCR 処理エラー
 
 ■ 使用例（curl）
+# 画像を英語 Tesseract で OCR
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@document.jpg" -F "lang=eng"
 
-# JPEG 画像を英語 Tesseract で OCR
-curl -X POST http://192.168.1.10:8765/ocr \
-     -F "file=@document.jpg" \
-     -F "engine=tesseract" \
-     -F "lang=eng"
+# PDF を日本語+英語で OCR（複数ページ、300 dpi）
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@scan.pdf;type=application/pdf" -F "lang=jpn,eng" -F "dpi=300"
 
-# PDF を日本語+英語 Tesseract で OCR（複数ページ対応）
-curl -X POST http://192.168.1.10:8765/ocr \
-     -F "file=@scan.pdf;type=application/pdf" \
-     -F "lang=jpn,eng"
+# 縦書きの日本語を PaddleOCR で
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@tategaki.png" -F "engine=paddleocr" -F "lang=jpn_vert"
 
-# PaddleOCR で中国語
-curl -X POST http://192.168.1.10:8765/ocr \
-     -F "file=@chinese.png" \
-     -F "engine=paddleocr" \
-     -F "lang=chi_sim"
-
-# LLM Vision（engine=llm）— OCR 設定で LLM を設定済みの場合
-curl -X POST http://127.0.0.1:8765/ocr \
-     -F "file=@image.jpg" \
-     -F "engine=llm" \
-     -F "lang=jpn"
+# LLM Vision（LLM 設定済みの場合）
+curl -X POST http://127.0.0.1:8765/ocr -F "file=@image.jpg" -F "engine=llm" -F "lang=jpn"
 
 ■ Python 使用例
 import requests
@@ -248,20 +197,52 @@ with open("document.pdf", "rb") as f:
         files={"file": ("document.pdf", f, "application/pdf")},
         data={"engine": "tesseract", "lang": "jpn,eng"},
     )
-result = resp.json()
-for page in result["pages"]:
-    print(f"Page {page['page']}: {page['text'][:80]}...")
-
-■ ヘルスチェック
-  GET http://<端末IP>:<ポート>/health
-  → {"status":"ok"}
+for page in resp.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
 
 ■ 注意事項
-・このAPI は信頼できるローカルネットワーク内でのみ使用してください。認証はありません。
-・大きな PDF は処理に時間がかかります（1ページあたり数秒〜数十秒）。
-・稼働中であることを示すため通知権限が必要です。通知からサーバーを停止できます。
-・OCR 処理中は端末がスリープしないよう保持します。待機中の応答性はバッテリー最適化の除外で向上します。
-・端末メーカー独自の省電力機能による強制停止からは復帰できない場合があります。
+・API に認証はありません。信頼できるローカルネットワーク内でのみ使用し、インターネットには公開しないでください。
+・大きな PDF は処理に時間がかかります（1 ページあたり数秒〜数十秒）。
+・端末メーカー独自の省電力機能による強制停止からは復帰できない場合があります。その場合はアプリを開くと再開します。
+
+── OCR / AI-OCR（画面から実行）──
+・OCR / テキスト抽出: PDF・画像から文字を抽出します。埋め込みテキスト（元からある文字）と OCR を区別し、JSON でも出力します。大きな文書はバックグラウンド実行が可能です。
+  - Tesseract（軽量）: 日本語・日本語（縦書き）・英語・中国語（簡体/繁体）・韓国語・ギリシャ語・ロシア語・アラビア語・ヘブライ語・数式
+  - PaddleOCR（高品質）: 日本語・日本語（縦書き）・英語・中国語（簡体/繁体）・韓国語・ロシア語（キリル文字）・アラビア語
+・PDF サマリ（要約）: ファイル全体・ページごとを LLM で要約します。「OCR→LLM」または「Vision（ページ画像を直接 LLM へ）」を選べます。
+・AI プロンプト: 任意の指示（例: 要点を箇条書きに）で、全体またはページごとに LLM 処理します（OCR→LLM / Vision）。
+・LLM は既定でコンパニオンアプリ（com.micklab.llama）の端末内サーバーに接続し、停止していれば自動で起動を試みます。Ollama / OpenAI 互換サーバーも指定できます。
+
+── PDF 変換と構成 ──
+・入力ファイルは読み取りのみで、元ファイルは変更しません。結果は常に新しいファイルとして保存します。
+・出力先は各画面の「出力先」で選べます。未指定なら端末の「Download/PDFToolkit」に保存します。
+・分解（ページ抽出）: 抽出するページを選び、1 つにまとめる／ページごとに分ける、を選んで出力。
+・統合（結合）: 複数の PDF を選び、順序を整えて 1 つに結合します。
+・並べ替え: サムネイルをドラッグしてページ順を入れ替え、新しい PDF として保存します。
+・PDF 画像化: 各ページを PNG / JPEG に変換します。DPI を指定できます。
+・画像 → PDF 化: 複数の画像を選び、順序を指定して 1 つの PDF にまとめます。
+
+── PDF 作成と編集 ──
+1) 「PDF を選択」で PDF を開くか、「白紙から新規作成」で用紙サイズ・背景色を指定して空ページを作成します。PDF の仕様上、テキストの追加・変更・移動でフォントや書式が元と変わる場合がある旨の注意が表示されます。
+2) プレビュー下部の「◀ 前／次 ▶」でページを移動します。「ページを追加・挿入」で白紙ページをこのページの前／後・末尾に挿入、「このページを削除」で削除できます。
+3) テキスト: 文字を入力（改行可）→ サイズ・色・スタイル・フォントを選び「追加」。ドラッグで移動します。
+4) 画像: 画像を選ぶと配置されます。ドラッグで移動、拡大縮小・回転できます。
+5) 図形: 四角／楕円、枠線色・塗り・線の太さを選び、キャンバス上をドラッグして描きます。
+6) 描画: ブラシの色・太さを選び、フリーハンドで描きます。
+7) 背景: 色を選び「適用」でページ全体に背景色を敷きます。
+8) 既存の文字を編集: プレビュー上の文字をタップして選択し、「置換後の文」を入力するか「元の文字を削除」を選びます。サイズ・色・スタイル・フォントも変更できます。明示的に変更しない限り元の書式を引き継ぎます。
+9) レイヤー: 追加・編集した項目が一覧表示されます。タップで選択、▲▼で重なり順の変更、× で削除。
+10) 「決定」で一時 PDF に反映して実際の見た目でプレビューを更新します。「適用して保存」で最終的な PDF を出力します。未保存のまま戻ると確認が表示されます。
+※ 書体は Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2（すべて SIL OFL）から選べます。選択時に初回のみダウンロードし、以後はオフラインで使えます。アラビア語・ヘブライ語（右→左）は自動で連結整形・双方向並べ替えを行います。
+
+── 環境設定 ──
+・OCR 設定・モデル管理: Tesseract / PaddleOCR の言語モデル、編集用フォントの取得、LLM の接続 URL・モデル選択・接続確認。
+・言語: アプリの表示言語を切り替えます。
+・操作マニュアル / プライバシーポリシー / 権利表記: 本ドキュメント類（各画面で本文をコピーできます）。
+
+── 通信について ──
+・OCR と PDF 処理は端末内で完結します。通信するのは「OCR モデル・フォントの初回ダウンロード」「LLM 利用時の設定サーバーへの送信（既定は端末内 127.0.0.1）」「OCR API への接続（受信）」だけです。広告・トラッキングはありません。
 """.trimIndent()
 
 private val PRIVACY = """
@@ -271,13 +252,10 @@ private val PRIVACY = """
 ・OCR API サーバーを有効にした場合、端末内の他アプリや LAN 上の機器から送られたファイルを端末内で処理し、結果を送信元へ返します。受け取ったファイルは処理後に破棄し、保存や当方への送信は行いません。API に認証はないため、信頼できるネットワークでのみ有効にしてください。
 ・ネットワーク通信を行うのは次の場合のみです:
   - OCR モデル（Tesseract / PaddleOCR）やフォントの初回ダウンロード。
-  - 「ローカル LLM Vision」/「サマリ」を利用する場合の、設定した LLM サーバへのリクエスト。既定の接続先は端末内(127.0.0.1)ですが、外部サーバを指定した場合はページ画像や抽出テキストがそのサーバへ送信されます。送信先はご自身の設定に依存します。
-  - 広告の表示。本アプリは Google AdMob を利用して広告を配信します。
+  - LLM（Vision・サマリ・AI プロンプト・engine=llm）を利用する場合の、設定した LLM サーバへのリクエスト。既定の接続先は端末内(127.0.0.1)ですが、外部サーバを指定した場合はページ画像や抽出テキストがそのサーバへ送信されます。送信先はご自身の設定に依存します。
+  - OCR API サーバーへの接続の受け付けと応答。
 ・入力ファイルは読み取りのみで、元ファイルを書き換えることはありません。出力は常に新規ファイルとして作成します。
-・広告について: 本アプリは Google AdMob（提供: Google LLC）を利用します。広告配信のため、Google は広告識別子(AAID)・IP アドレス・端末情報・利用状況などを取得・利用することがあります。これらは第三者である Google により Google のプライバシーポリシーに基づいて扱われます。ファイルの内容そのものが広告目的で送信されることはありません。
-  - Google によるデータの取り扱い: https://policies.google.com/technologies/partner-sites
-  - 広告のパーソナライズは、端末の「設定 → Google → 広告」から広告 ID のリセット/オプトアウトで制限できます。
-・上記の広告配信を除き、アプリ独自の解析・トラッキングは行いません。
+・広告は表示しません。広告 ID の取得、アプリ独自の解析・トラッキングも行いません。
 
 ご不明点はアプリ提供元へお問い合わせください。
 """.trimIndent()
@@ -291,7 +269,6 @@ private val LICENSES = """
 ・Tesseract OCR (tesseract4android) — Apache License 2.0
 ・ONNX Runtime (onnxruntime-android) — MIT License
 ・PaddleOCR モデル (PP-OCR / RapidOCR 配布) — Apache License 2.0
-・Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — Google の利用規約に従います
 ・フォント（すべて SIL Open Font License 1.1）:
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -311,96 +288,77 @@ private val LICENSES = """
 private val MANUAL_EN = """
 ■ User Manual
 
-── Common ──
-• From top to bottom the home screen shows "OCR API Server (status, start/stop, port, endpoints)", "OCR / AI-OCR", "Convert & compose PDF", "Create & edit PDF", "Settings" and "Processing status / log". Tap a heading to expand or collapse it and pick a tool.
-• Input files are read-only; the original is never modified. Results are always saved as new files.
-• Choose the output location in each screen's "Output folder". If unset, files are saved to "Download/PDFToolkit" on the device.
+── Getting started ──
+• This app turns your Android device into an "OCR API server". Send it a PDF or an image over HTTP and it returns the recognized text as JSON. OCR runs on the device (Tesseract / PaddleOCR / local LLM Vision).
+• The home screen shows, from top to bottom: "OCR API server (status, start/stop, port, endpoints)", "OCR / AI-OCR", "Convert & compose PDF", "Create & edit PDF", "Settings" and "Processing status / log". Tap a heading (from the second one on) to expand or collapse it.
+• First, download the OCR models for the languages you need under "Settings → OCR settings and models" (one-time download). If no model is present at launch, a prompt offers to open Settings (dismissable with "don't show again").
+• The app contains no ads.
 
-── Create & edit PDF ──
-■ Edit PDF (add text/images/shapes/drawing, edit existing text)
-1) Open a PDF with "Choose PDF", or make an empty page with "Start from blank" (choose page size and background color).
-   • When opening an existing PDF or creating a new one, a note warns that — because of how the PDF format works — adding, changing, or moving text may alter the font or formatting.
-2) Move between pages with "◀ Prev / Next ▶" below the preview.
-3) Add text: type into the "Text" field (line breaks allowed), pick size/color/style/font, then "Add". It is placed on the preview; drag to move it.
-4) Add an image: choose one under "Image" and it is placed on the preview. Drag to move it; you can scale and rotate it.
-5) Add a shape: under "Shape" pick rectangle/oval, stroke color, fill, and line width, then drag on the canvas to draw it.
-6) Draw: under "Draw" pick a brush color and width, then draw freehand.
-7) Background: under "Background" pick a color and "Apply" to fill the whole page behind the content.
-8) Edit existing text: tap text on the preview to select it. Enter "Replacement text", or choose "Delete the original text". You can also change size/color/style/font.
-   • If the font and character set match, it is replaced in place.
-   • For characters that can't be shown, moves, or size/color/font/style changes, the whole run is redrawn keeping its original formatting (font/size/color/style); the original look is preserved unless you change it explicitly.
-9) Layers: added/edited items are listed under "Layers". Tap a row to select it, ▲▼ to change stacking order, or × to remove it. Thin drawings are hard to tap, so select them from this list.
-10) Tap "Apply" to bake the current edits into a temporary PDF and refresh the preview with the real appearance. Shapes and drawings stay as layers after "Apply" (still selectable/reorderable/removable) and are flattened only on the final save.
-11) "Apply and save" outputs the final PDF. Leaving with unsaved changes asks for confirmation first.
-* Adding/editing text needs an embedded font. Choose from Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (all SIL OFL), per text run. Each font downloads once, then works offline; get missing ones from the editor or "Settings → OCR settings and models". Arabic/Hebrew (right-to-left) are shaped and reordered automatically.
-
-── Convert & compose PDF ──
-• Split (extract pages): open a PDF, select the pages to extract, then choose "combine into one" or "one per page" and export.
-• Merge: choose several PDFs, arrange the order, and combine into one.
-• Reorder: drag thumbnails to change the page order and save as a new PDF.
-• PDF to images: convert each page to PNG / JPEG. You can set the DPI (resolution).
-• Images to PDF: choose several images, set the order, and combine into one PDF.
-
-── OCR / AI-OCR ──
-• OCR / text extraction: extract text from PDFs/images. Embedded text (already in the file) and OCR (image recognition) are distinguished, and can also be exported as JSON. Engines: Tesseract / PaddleOCR. Tesseract recognizes Japanese, English, Simplified/Traditional Chinese, Korean, Greek, Russian (Cyrillic), Arabic, Hebrew, and math (equ); PaddleOCR covers Japanese, English, Simplified Chinese, and Korean (each language model downloads on demand). Large documents can run in the background.
-• PDF summary: summarize the whole file or per page with an LLM. Choose "OCR→LLM" or "Vision (page images sent directly to the LLM)".
-• Get engine models and set the LLM connection under "Settings → OCR settings and models". If you start the app with no OCR model downloaded, a prompt offers to open Settings (dismissable with "don't show again").
-
-── Settings ──
-• OCR settings and models: download Tesseract / PaddleOCR language models (Japanese, English, Chinese, Korean) and the editing fonts, and set the LLM (Ollama / OpenAI-compatible) connection URL, model, and connection test. Order is Tesseract → PaddleOCR → LLM.
-• User manual / Privacy policy / Licenses: these documents (you can copy the body on each screen).
-
-── About offline use ──
-• PDF and image processing run entirely on the device. The only network use is "the first download of OCR models / fonts" and "sending to the configured server when using an LLM" (the default LLM endpoint is 127.0.0.1 on the device).
-
-── OCR API Server ──
-Tap "Start API" at the top of the home screen to turn this device into an OCR API server: send it a PDF or an image and it returns the text as JSON. Other apps on the device and other devices on the same LAN can use it.
+── OCR API server ──
+■ Start and stop
+1) Tap "Start API" at the top of the home screen. The status becomes "running" and the endpoint (e.g. http://192.168.1.10:8765/ocr) is shown; tap it to copy.
+2) Other apps on the same device use http://127.0.0.1:<port>; PCs and devices on the same Wi-Fi use http://<device-IP>:<port>.
+3) Stop it with "Stop API", "Stop" on the notification, or "Exit" (quits the app as well).
+• The port (default 8765) can be changed while the API is stopped.
+• "Processing status / log" lists start, stop, request and error events ("Clear" empties it).
 
 ■ Always on
-• Once started it keeps running as a background service with a notification after you close the app, and resumes after the process is killed or the device reboots. It only stops when you tap "Stop API", "Exit" or "Stop" on the notification.
+• Once started it keeps running as a background service with a notification after you close the app. It resumes after the process is killed, the task is swiped away or the device reboots, and a watchdog brings it back if it stops.
+• It only stops on "Stop API", "Exit", "Stop" on the notification, or a STOP_SERVICE Intent from another app.
 • Allow "Exempt from battery optimization" on the home screen for reliable responses during sleep and reliable auto-recovery.
-• The port can be changed while the API is stopped.
+• A wake lock and Wi-Fi lock are held while a request is processed, so OCR continues with the screen off.
+• Notification permission is needed to show that the server is running (Android 13+).
 
-■ Enabling it from another app (Intent)
-Another app can start/stop the API without opening this screen by sending this explicit Intent (on Android 11+ the caller needs the <queries> entry).
+■ Starting/stopping from another app (Intent)
+Another app can start/stop the API without opening this screen by sending this explicit Intent. On Android 11+ the caller's AndroidManifest.xml needs <queries><package android:name="com.micklab.pdf"/></queries>.
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (optional int extra "port", 1024-65535; the saved port if omitted)
   STOP : action = com.micklab.pdf.STOP_SERVICE
-  startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
+  Send with startForegroundService(intent) (the caller must be in the foreground).
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
-  Use GET /health to confirm it is up.
+• On devices whose vendor auto-start control (e.g. ZTE/Nubia "AutoLaunch") blocks starting the service directly, use the invisible launcher Activity instead:
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  Send action = com.micklab.pdf.START_SERVICE (optional int extra "port") with startActivity(intent). Nothing is shown; it closes immediately.
+• Use GET /health to confirm it is up.
 
-■ Endpoint
+■ Endpoints
   POST http://<device-IP>:<port>/ocr
   POST http://127.0.0.1:<port>/ocr   (from the same device)
+  GET  http://<device-IP>:<port>/health  → {"status":"ok"}
 
 ■ Request format
   Content-Type: multipart/form-data
-
   Fields:
     file   (required) Image (PNG/JPEG/WebP/BMP) or PDF
     engine (optional) tesseract (default) | paddleocr | llm
     lang   (optional) Language code(s), comma-separated (default: eng)
-             e.g.: eng / jpn / jpn,eng / chi_sim / kor
+             e.g. eng / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (optional) PDF render resolution 36-600 (default 150)
+  Note: the models for the chosen engine and languages must be downloaded first. engine=llm requires the LLM connection settings.
 
-  Note: engine=tesseract with lang=jpn requires the Tesseract Japanese model.
-  Note: engine=paddleocr/llm also require the respective model/settings.
-
-■ Response (HTTP 200)
-  Content-Type: application/json
+■ Response (HTTP 200, application/json)
   {
     "pages": [
       {
         "page": 1,
         "text": "Recognized text here",
-        "confidence": 0.95,
-        "source": "OCR"
+        "confidence": 0.92,
+        "source": "OCR",
+        "width": 1080,
+        "height": 2400,
+        "blocks": [
+          { "text": "One line of text", "confidence": 0.95,
+            "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } }
+        ]
       }
     ],
     "engine": "Tesseract",
     "languages": ["eng"],
+    "dpi": 150,
     "pageCount": 1
   }
+• blocks lists each recognized line with its text and position. box is in pixels on the OCR'd image (width × height; for PDFs, the size after rendering at dpi), origin top-left.
+• Tesseract and PaddleOCR return box; LLM Vision has no positions, so box is omitted.
 
 ■ Error responses
   HTTP 400: {"error":"Missing 'file' field"}    — no file field
@@ -409,29 +367,17 @@ Another app can start/stop the API without opening this screen by sending this e
   HTTP 500: {"error":"..."}                     — OCR processing error
 
 ■ Examples (curl)
+# OCR an image with English Tesseract
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@document.jpg" -F "lang=eng"
 
-# OCR a JPEG with English Tesseract
-curl -X POST http://192.168.1.10:8765/ocr \
-     -F "file=@document.jpg" \
-     -F "engine=tesseract" \
-     -F "lang=eng"
-
-# OCR a PDF with Japanese+English Tesseract (multi-page)
-curl -X POST http://192.168.1.10:8765/ocr \
-     -F "file=@scan.pdf;type=application/pdf" \
-     -F "lang=jpn,eng"
+# OCR a multi-page PDF in Japanese+English at 300 dpi
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@scan.pdf;type=application/pdf" -F "lang=jpn,eng" -F "dpi=300"
 
 # PaddleOCR with Simplified Chinese
-curl -X POST http://192.168.1.10:8765/ocr \
-     -F "file=@chinese.png" \
-     -F "engine=paddleocr" \
-     -F "lang=chi_sim"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@chinese.png" -F "engine=paddleocr" -F "lang=chi_sim"
 
-# LLM Vision (requires LLM configured in settings)
-curl -X POST http://127.0.0.1:8765/ocr \
-     -F "file=@image.jpg" \
-     -F "engine=llm" \
-     -F "lang=jpn"
+# LLM Vision (requires the LLM to be configured)
+curl -X POST http://127.0.0.1:8765/ocr -F "file=@image.jpg" -F "engine=llm" -F "lang=eng"
 
 ■ Python example
 import requests
@@ -442,20 +388,52 @@ with open("document.pdf", "rb") as f:
         files={"file": ("document.pdf", f, "application/pdf")},
         data={"engine": "tesseract", "lang": "eng"},
     )
-result = resp.json()
-for page in result["pages"]:
-    print(f"Page {page['page']}: {page['text'][:80]}...")
-
-■ Health check
-  GET http://<device-IP>:<port>/health
-  → {"status":"ok"}
+for page in resp.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
 
 ■ Notes
-• Use this API only on trusted local networks — there is no authentication.
-• Large PDFs may take several seconds to minutes to process.
-• Notification permission is required to show that the server is running. You can stop the server from the notification.
-• The device is kept awake while an OCR request is being processed. Exempting the app from battery optimization improves responsiveness while idle.
-• A force-stop by a vendor-specific battery manager may not be recoverable.
+• The API has no authentication. Use it only on trusted local networks and never expose it to the internet.
+• Large PDFs take time (a few seconds to tens of seconds per page).
+• A force-stop by a vendor-specific battery manager may not be recoverable; opening the app starts it again.
+
+── OCR / AI-OCR (run from the app) ──
+• OCR / text extraction: extract text from PDFs/images. Embedded text (already in the file) and OCR text are distinguished and can be exported as JSON. Large documents can run in the background.
+  - Tesseract (lightweight): Japanese, Japanese (vertical), English, Chinese (Simplified/Traditional), Korean, Greek, Russian, Arabic, Hebrew, math
+  - PaddleOCR (higher quality): Japanese, Japanese (vertical), English, Chinese (Simplified/Traditional), Korean, Russian (Cyrillic), Arabic
+• PDF summary: summarize the whole file or each page with an LLM, via "OCR→LLM" or "Vision (page images sent directly to the LLM)".
+• AI prompt: run your own instruction (e.g. "list the key points") over the whole file or each page (OCR→LLM / Vision).
+• By default the LLM is the on-device server of the companion app (com.micklab.llama); if it is down, the app tries to start it. Ollama / OpenAI-compatible servers can also be set.
+
+── Convert & compose PDF ──
+• Input files are read-only; the original is never modified. Results are always saved as new files.
+• Choose the location in each screen's "Output folder". If unset, files go to "Download/PDFToolkit" on the device.
+• Split (extract pages): select pages, then combine into one PDF or one PDF per page.
+• Merge: choose several PDFs, set the order, and combine them into one.
+• Reorder: drag thumbnails to change the page order and save as a new PDF.
+• PDF to images: convert each page to PNG / JPEG at a chosen DPI.
+• Images to PDF: choose several images, set the order, and combine into one PDF.
+
+── Create & edit PDF ──
+1) Open a PDF with "Choose PDF", or create a blank page with "Start from blank" (page size and background color). A notice explains that, due to the PDF format, adding/changing/moving text may change fonts or formatting.
+2) Move between pages with "◀ Prev / Next ▶". "Add / insert page" inserts a blank page before/after the current page or at the end; "Delete this page" removes it.
+3) Text: type text (line breaks allowed), choose size/color/style/font and tap "Add". Drag to move.
+4) Image: choose an image to place it. Drag to move; resize and rotate.
+5) Shape: choose rectangle/ellipse, stroke color, fill and stroke width, then drag on the canvas.
+6) Draw: choose brush color and width and draw freehand.
+7) Background: choose a color and "Apply" to fill the whole page.
+8) Edit existing text: tap text in the preview to select it, then enter "Replacement text" or choose "Delete original text". Size, color, style and font can also be changed; the original formatting is kept unless you change it.
+9) Layers: added/edited items are listed. Tap to select, ▲▼ to change stacking order, × to delete.
+10) "Apply" bakes the edits into a temporary PDF and refreshes the preview; "Apply and save" writes the final PDF. Leaving with unsaved edits asks for confirmation.
+* Fonts: Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (all SIL OFL). Each downloads once when first selected and then works offline. Arabic and Hebrew (right-to-left) are shaped and reordered automatically.
+
+── Settings ──
+• OCR settings and models: download Tesseract / PaddleOCR language models and editing fonts; set the LLM connection URL and model, and test the connection.
+• Language: switch the app's display language.
+• User manual / Privacy policy / Licenses: these documents (you can copy the text on each screen).
+
+── Network use ──
+• OCR and PDF processing run on the device. The network is used only for the first download of OCR models / fonts, requests to the configured LLM server (default: 127.0.0.1 on the device), and incoming connections to the OCR API. There are no ads and no tracking.
 """.trimIndent()
 
 private val PRIVACY_EN = """
@@ -465,13 +443,10 @@ private val PRIVACY_EN = """
 • When the OCR API server is enabled, files sent by other apps on the device or by devices on the LAN are processed on the device and the result is returned to the sender. Received files are discarded after processing; they are not stored or sent to us. The API has no authentication, so enable it only on networks you trust.
 • Network communication happens only in these cases:
   - The first download of OCR models (Tesseract / PaddleOCR) or fonts.
-  - Requests to the LLM server you configured when using "local LLM Vision" / "summary". The default endpoint is on-device (127.0.0.1), but if you specify an external server, page images and extracted text are sent to that server. The destination depends on your own settings.
-  - Serving ads: this app uses Google AdMob to deliver ads.
+  - Requests to the LLM server you configured when using an LLM (Vision, summary, AI prompt, engine=llm). The default endpoint is on-device (127.0.0.1), but if you specify an external server, page images and extracted text are sent to that server. The destination depends on your own settings.
+  - Accepting and answering connections to the OCR API server.
 • Input files are read-only; the original file is never rewritten. Output is always created as a new file.
-• Advertising: this app uses Google AdMob (provided by Google LLC). To serve ads, Google may collect and use the advertising identifier (AAID), IP address, device information, and usage data. This data is handled by Google as a third party under Google's privacy policy. The contents of your files are never sent for advertising purposes.
-  - How Google uses data: https://policies.google.com/technologies/partner-sites
-  - You can limit ad personalization by resetting/opting out of your advertising ID under "Settings → Google → Ads" on your device.
-• Other than the ad delivery above, the app performs no proprietary analytics or tracking.
+• The app shows no ads. It does not collect the advertising ID and performs no analytics or tracking.
 
 For questions, please contact the app provider.
 """.trimIndent()
@@ -485,7 +460,6 @@ This app uses the following open-source software/fonts. For the full text of eac
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • PaddleOCR models (PP-OCR / distributed via RapidOCR) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — governed by Google's terms
 • Fonts (all SIL Open Font License 1.1):
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -507,107 +481,107 @@ The fonts above are bundled in the app and embedded into PDFs under SIL OFL 1.1 
 private val MANUAL_FR = """
 ■ Manuel d'utilisation
 
-── Général ──
-• L'écran d'accueil affiche de haut en bas : « Serveur API OCR (état, démarrer/arrêter, port, points de terminaison) », « OCR / AI-OCR », « Convertir et composer un PDF », « Créer et modifier un PDF », « Paramètres » et « État du traitement / journal ». Appuyez sur un titre pour le déplier et choisir un outil.
-• Les fichiers source sont en lecture seule ; l'original n'est jamais modifié. Les résultats sont toujours enregistrés comme de nouveaux fichiers.
-• Choisissez le dossier de sortie dans « Dossier de sortie » sur chaque écran. Par défaut, les fichiers sont enregistrés dans « Download/PDFToolkit » sur l'appareil.
-
-── Créer et modifier un PDF ──
-■ Modifier un PDF (ajouter texte/images/formes/dessin, modifier le texte existant)
-1) Ouvrez un PDF avec « Choisir un PDF » ou créez une page vierge avec « Partir d'une page vierge » (choisissez la taille et la couleur de fond).
-   • À l'ouverture d'un PDF existant ou à la création d'un nouveau, un avertissement indique qu'en raison du format PDF, l'ajout, la modification ou le déplacement de texte peut modifier la police ou la mise en forme.
-2) Naviguez entre les pages avec « ◀ Préc. / Suiv. ▶ » sous l'aperçu.
-3) Ajouter du texte : saisissez dans le champ « Texte » (retours à la ligne autorisés), choisissez taille/couleur/style/police, puis « Ajouter ». Il est placé dans l'aperçu ; glissez pour le déplacer.
-4) Ajouter une image : choisissez-la sous « Image » et elle est placée dans l'aperçu. Glissez pour la déplacer ; vous pouvez la redimensionner et la faire pivoter.
-5) Ajouter une forme : sous « Forme » choisissez rectangle/ovale, la couleur du contour, le remplissage et l'épaisseur, puis glissez sur le canevas pour la tracer.
-6) Dessin : sous « Dessin » choisissez la couleur et l'épaisseur du pinceau, puis dessinez à main levée.
-7) Fond : sous « Fond » choisissez une couleur et « Appliquer » pour remplir toute la page derrière le contenu.
-8) Modifier le texte existant : appuyez sur du texte dans l'aperçu pour le sélectionner. Entrez un « Texte de remplacement » ou choisissez « Supprimer le texte original ». La taille, la couleur, le style et la police peuvent aussi être modifiés.
-   • Si la police et le jeu de caractères correspondent, le remplacement se fait en place.
-   • Pour les caractères non affichables, déplacements ou modifications de taille/couleur/police/style, toute la séquence est recréée en conservant sa mise en forme d'origine (police/taille/couleur/style) ; l'aspect d'origine est préservé sauf modification explicite.
-9) Calques : les éléments ajoutés/modifiés sont listés dans « Calques ». Appuyez sur une ligne pour la sélectionner, ▲▼ pour changer l'ordre de superposition, × pour la supprimer. Les dessins fins étant difficiles à toucher, sélectionnez-les depuis cette liste.
-10) « Appliquer » intègre les modifications courantes dans un PDF temporaire et rafraîchit l'aperçu avec le rendu réel. Les formes et les dessins restent des calques après « Appliquer » (toujours sélectionnables/réordonnables/supprimables) et ne sont aplatis qu'à l'enregistrement final.
-11) « Appliquer et enregistrer » génère le PDF final. Quitter avec des modifications non enregistrées demande d'abord une confirmation.
-* L'ajout/modification de texte nécessite des polices intégrées. Choisissez parmi Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (toutes SIL OFL). Chaque police se télécharge une seule fois puis fonctionne hors ligne.
-
-── Convertir et composer un PDF ──
-• Scinder (extraire des pages) : ouvrez un PDF, sélectionnez les pages, choisissez « Combiner en un PDF » ou « Un PDF par page » puis exportez.
-• Fusionner : choisissez plusieurs PDFs, ordonnez-les et combinez-les en un.
-• Réorganiser : glissez les miniatures pour changer l'ordre des pages et enregistrez comme nouveau PDF.
-• PDF en images : convertissez chaque page en PNG / JPEG avec le DPI souhaité.
-• Images en PDF : choisissez plusieurs images, définissez l'ordre et combinez-les en un PDF.
-
-── OCR / AI-OCR ──
-• OCR / Extraction de texte : extrait le texte des PDFs/images. Le texte intégré et le texte reconnu par OCR sont distingués et peuvent être exportés en JSON. Moteurs : Tesseract / PaddleOCR. Les documents volumineux peuvent être traités en arrière-plan.
-• Résumé PDF : résumez le fichier entier ou page par page avec un LLM (OCR→LLM ou Vision).
-• Téléchargez les modèles et configurez la connexion LLM dans « Paramètres → Paramètres OCR et modèles ».
-
-── Paramètres ──
-• Paramètres OCR et modèles : téléchargez les modèles Tesseract/PaddleOCR et les polices d'édition, configurez la connexion LLM (Ollama / compatible OpenAI).
-• Manuel / Politique de confidentialité / Licences : ces documents (le corps peut être copié sur chaque écran).
-
-── À propos de l'utilisation hors ligne ──
-• Le traitement PDF et image s'effectue entièrement sur l'appareil. Le réseau n'est utilisé que pour le premier téléchargement des modèles/polices et pour les requêtes LLM (le point de terminaison LLM par défaut est 127.0.0.1 sur l'appareil).
+── Prise en main ──
+• Cette application transforme votre appareil Android en « serveur API OCR » : envoyez un PDF ou une image en HTTP, le texte reconnu est renvoyé en JSON. L'OCR s'exécute sur l'appareil (Tesseract / PaddleOCR / LLM Vision local).
+• L'accueil affiche de haut en bas : « Serveur API OCR (état, démarrer/arrêter, port, points de terminaison) », « OCR / AI-OCR », « Convertir et composer un PDF », « Créer et modifier un PDF », « Paramètres » et « État du traitement / journal ».
+• Téléchargez d'abord les modèles OCR des langues voulues dans « Paramètres → Paramètres OCR et modèles » (une seule fois).
+• L'application ne contient aucune publicité.
 
 ── Serveur API OCR ──
-Appuyez sur « Démarrer l'API » en haut de l'écran d'accueil pour transformer cet appareil en serveur API OCR : envoyez un PDF ou une image, il renvoie le texte en JSON. Utilisable par d'autres applications de l'appareil et par les appareils du même réseau LAN.
+■ Démarrer / arrêter
+1) Appuyez sur « Démarrer l'API » en haut de l'accueil. Le point de terminaison (ex. http://192.168.1.10:8765/ocr) s'affiche ; appuyez pour le copier.
+2) Depuis le même appareil : http://127.0.0.1:<port> ; depuis le même Wi-Fi : http://<IP-appareil>:<port>.
+3) Arrêt : « Arrêter l'API », « Arrêter » dans la notification, ou « Quitter ». Le port (8765 par défaut) se modifie à l'arrêt. « État du traitement / journal » liste les démarrages, requêtes et erreurs.
 
-■ Toujours actif : une fois démarré, il continue en arrière-plan (avec notification) après la fermeture de l'application et reprend après un arrêt du processus ou un redémarrage. Il ne s'arrête qu'avec « Arrêter l'API », « Quitter » ou « Arrêter » dans la notification. Autorisez l'exclusion de l'optimisation de la batterie pour plus de fiabilité.
+■ Toujours actif
+• Une fois démarré, il tourne en arrière-plan (avec notification) et reprend après fermeture de l'appli, arrêt du processus ou redémarrage ; un watchdog le relance s'il s'arrête.
+• Activez « Exclure de l'optimisation de la batterie » pour plus de fiabilité. Pendant une requête, l'appareil reste éveillé (OCR même écran éteint).
 
-■ Activation depuis une autre application (Intent)
+■ Démarrer / arrêter depuis une autre application (Intent)
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  Si le constructeur bloque le démarrage direct du service (ex. ZTE/Nubia « AutoLaunch »), utilisez l'Activity de lancement invisible :
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ Point de terminaison
-  POST http://<IP-appareil>:<port>/ocr
-  POST http://127.0.0.1:<port>/ocr   (depuis le même appareil)
+■ Points de terminaison
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
 
-■ Format de requête
+■ Requête (champs)
   Content-Type: multipart/form-data
-  Champs :
-    file   (obligatoire) Image (PNG/JPEG/WebP/BMP) ou PDF
+    file   (obligatoire)  image (PNG/JPEG/WebP/BMP) / PDF
     engine (optionnel)  tesseract (défaut) | paddleocr | llm
-    lang   (optionnel)  Code(s) de langue, séparés par des virgules (défaut : eng)
-             ex. : eng / jpn / jpn,eng / chi_sim / kor
+    lang   (optionnel)  eng (défaut) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (optionnel)  36-600 (défaut 150, PDF)
 
 ■ Réponse (HTTP 200)
-  { "pages":[{"page":1,"text":"...","confidence":0.95,"source":"OCR"}],
-    "engine":"Tesseract","languages":["eng"],"pageCount":1 }
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks : texte et position de chaque ligne. box est en pixels sur l'image OCR (width × height ; pour un PDF, taille après rendu à dpi), origine en haut à gauche. LLM Vision n'a pas de position : box est omis.
+■ Erreurs: HTTP 400 / 500 + {"error":"..."}
 
-■ Erreurs : HTTP 400/500 avec {"error":"..."}
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
 
-■ Exemple curl
-curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng"
-
-■ Exemple Python
+■ Python
 import requests
-with open("doc.pdf","rb") as f:
+with open("doc.pdf", "rb") as f:
     r = requests.post("http://192.168.1.10:8765/ocr",
-        files={"file":("doc.pdf",f,"application/pdf")},
-        data={"engine":"tesseract","lang":"eng"})
-print(r.json())
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
 
-■ Vérification de l'état : GET http://<IP>:<port>/health → {"status":"ok"}
-■ Notes : Utiliser uniquement sur un réseau local de confiance (pas d'authentification).
+■ Remarques
+• Pas d'authentification : utilisez l'API uniquement sur un réseau local de confiance, jamais exposée à Internet.
+• Les gros PDFs prennent du temps (quelques secondes à quelques dizaines de secondes par page).
+
+── OCR / AI-OCR (depuis l'application) ──
+• OCR / Extraction de texte : distingue le texte intégré et le texte OCR, export JSON, exécution en arrière-plan possible.
+  - Tesseract : japonais (horizontal/vertical), anglais, chinois (simplifié/traditionnel), coréen, grec, russe, arabe, hébreu, maths
+  - PaddleOCR : japonais (horizontal/vertical), anglais, chinois (simplifié/traditionnel), coréen, russe (cyrillique), arabe
+• Résumé PDF et Prompt IA : traitement LLM du fichier entier ou page par page (OCR→LLM / Vision).
+• Par défaut, le LLM est le serveur local de l'application compagnon (com.micklab.llama), démarré automatiquement si besoin. Ollama / compatible OpenAI également possibles.
+
+── Convertir et composer un PDF ──
+• L'original n'est jamais modifié ; les résultats sont enregistrés comme nouveaux fichiers (par défaut « Download/PDFToolkit »).
+• Scinder, Fusionner, Réorganiser, PDF en images (PNG/JPEG, DPI), Images en PDF.
+
+── Créer et modifier un PDF ──
+• Ouvrez un PDF ou partez d'une page vierge. Ajoutez texte, images, formes, dessin et fond ; modifiez ou supprimez le texte existant ; gérez les calques (sélection, ordre, suppression).
+• « Ajouter / insérer une page » et « Supprimer cette page » gèrent les pages. « Appliquer et enregistrer » produit le PDF final.
+• Polices : Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL). Téléchargées à la première sélection, puis hors ligne. Arabe et hébreu (droite à gauche) mis en forme automatiquement.
+
+── Paramètres ──
+• Paramètres OCR et modèles : modèles Tesseract / PaddleOCR, polices, connexion LLM.
+• Langue : langue d'affichage de l'application.
+• Manuel / Politique de confidentialité / Licences (texte copiable).
+
+── Réseau ──
+• Le réseau sert uniquement au premier téléchargement des modèles/polices, aux requêtes vers le serveur LLM configuré (127.0.0.1 par défaut) et aux connexions entrantes vers l'API OCR. Ni publicité ni suivi.
 """.trimIndent()
 
 private val PRIVACY_FR = """
 ■ Politique de confidentialité
 
-• Le traitement des PDFs, images et OCR de cette application s'effectue en principe sur l'appareil. Le contenu des fichiers n'est jamais envoyé à nos serveurs ni collecté par ceux-ci.
+• Le traitement des PDFs, images et OCR s'effectue en principe sur l'appareil. Le contenu des fichiers n'est jamais envoyé à nos serveurs ni collecté.
 • Lorsque le serveur API OCR est activé, les fichiers envoyés par d'autres applications ou par des appareils du réseau local sont traités sur l'appareil et le résultat est renvoyé à l'expéditeur. Ils sont supprimés après traitement et ne nous sont jamais transmis. L'API n'a pas d'authentification : ne l'activez que sur un réseau de confiance.
 • Les communications réseau n'ont lieu que dans les cas suivants :
   - Premier téléchargement des modèles OCR (Tesseract / PaddleOCR) ou des polices.
-  - Requêtes vers le serveur LLM configuré lors de l'utilisation de « LLM Vision local » / « Résumé ». Le point de terminaison par défaut est sur l'appareil (127.0.0.1), mais si vous spécifiez un serveur externe, les images de page et le texte extrait lui sont envoyés. La destination dépend de vos propres paramètres.
-  - Affichage de publicités : cette application utilise Google AdMob pour diffuser des publicités.
-• Les fichiers source sont en lecture seule ; le fichier original n'est jamais modifié. La sortie est toujours créée comme un nouveau fichier.
-• Publicité : cette application utilise Google AdMob (fourni par Google LLC). Pour diffuser des publicités, Google peut collecter et utiliser l'identifiant publicitaire (AAID), l'adresse IP, les informations sur l'appareil et les données d'utilisation. Ces données sont traitées par Google en tant que tiers conformément à la politique de confidentialité de Google. Le contenu de vos fichiers n'est jamais envoyé à des fins publicitaires.
-  - Utilisation des données par Google : https://policies.google.com/technologies/partner-sites
-  - Vous pouvez limiter la personnalisation des publicités en réinitialisant/désactivant votre identifiant publicitaire dans « Paramètres → Google → Publicités » sur votre appareil.
-• En dehors de la diffusion de publicités ci-dessus, l'application n'effectue aucune analyse ni aucun suivi propriétaires.
+  - Requêtes vers le serveur LLM configuré (Vision, résumé, prompt IA, engine=llm). Par défaut sur l'appareil (127.0.0.1) ; si vous indiquez un serveur externe, les images de page et le texte extrait lui sont envoyés.
+  - Réception et réponse aux connexions vers le serveur API OCR.
+• Les fichiers source sont en lecture seule ; la sortie est toujours un nouveau fichier.
+• Aucune publicité, aucune collecte de l'identifiant publicitaire, aucune analyse ni aucun suivi.
 
 Pour toute question, veuillez contacter le fournisseur de l'application.
 """.trimIndent()
@@ -621,7 +595,6 @@ Cette application utilise les logiciels open-source et polices suivants. Pour le
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • Modèles PaddleOCR (PP-OCR / distribués via RapidOCR) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — régi par les conditions de Google
 • Polices (toutes sous SIL Open Font License 1.1) :
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -641,90 +614,109 @@ Les polices ci-dessus sont intégrées dans l'application et incorporées dans l
 // ── German ────────────────────────────────────────────────────────────────────
 
 private val MANUAL_DE = """
-■ Benutzerhandbuch
+■ Bedienungsanleitung
 
-── Allgemein ──
-• Der Startbildschirm zeigt von oben nach unten: „OCR-API-Server (Status, Start/Stopp, Port, Endpunkte)", „OCR / KI-OCR", „PDF konvertieren und zusammenstellen", „PDF erstellen und bearbeiten", „Einstellungen" und „Verarbeitungsstatus / Protokoll". Tippen Sie auf eine Überschrift, um sie auf- oder zuzuklappen.
-• Quelldateien sind schreibgeschützt; das Original wird nie geändert. Ergebnisse werden immer als neue Dateien gespeichert.
-• Wählen Sie den Ausgabeordner in „Ausgabeordner" auf jedem Bildschirm. Standardmäßig wird in „Download/PDFToolkit" auf dem Gerät gespeichert.
-
-── PDF erstellen und bearbeiten ──
-■ PDF bearbeiten (Text/Bilder/Formen/Zeichnung hinzufügen, vorhandenen Text bearbeiten)
-1) Öffnen Sie ein PDF mit „PDF auswählen" oder erstellen Sie eine leere Seite mit „Leer beginnen" (Seitengröße und Hintergrundfarbe wählen).
-   • Beim Öffnen eines vorhandenen PDFs oder beim Neuerstellen weist ein Hinweis darauf hin, dass sich bedingt durch das PDF-Format beim Hinzufügen, Ändern oder Verschieben von Text Schrift oder Formatierung ändern können.
-2) Navigieren Sie mit „◀ Zurück / Weiter ▶" unter der Vorschau zwischen den Seiten.
-3) Text hinzufügen: Geben Sie Text in das Feld „Text" ein (Zeilenumbrüche erlaubt), wählen Sie Größe/Farbe/Stil/Schrift, dann „Hinzufügen". Es wird in der Vorschau platziert; ziehen Sie zum Verschieben.
-4) Bild hinzufügen: Wählen Sie eines unter „Bild" und es wird in der Vorschau platziert. Ziehen Sie zum Verschieben; Skalieren und Drehen ist möglich.
-5) Form hinzufügen: Wählen Sie unter „Form" Rechteck/Oval, Linienfarbe, Füllung und Linienstärke und ziehen Sie dann auf der Arbeitsfläche, um sie zu zeichnen.
-6) Zeichnen: Wählen Sie unter „Zeichnen" Pinselfarbe und -stärke und zeichnen Sie frei Hand.
-7) Hintergrund: Wählen Sie unter „Hintergrund" eine Farbe und „Anwenden", um die ganze Seite hinter dem Inhalt zu füllen.
-8) Vorhandenen Text bearbeiten: Tippen Sie auf Text in der Vorschau, um ihn auszuwählen. Geben Sie „Ersatztext" ein oder wählen Sie „Originaltext löschen". Größe, Farbe, Stil und Schrift können ebenfalls geändert werden.
-   • Bei übereinstimmender Schrift und Zeichensatz erfolgt der Ersatz an der gleichen Stelle.
-   • Bei nicht darstellbaren Zeichen, Verschiebungen oder Größen-/Farb-/Schrift-/Stiländerungen wird die gesamte Sequenz neu generiert und behält ihre ursprüngliche Formatierung (Schrift/Größe/Farbe/Stil); das ursprüngliche Aussehen bleibt erhalten, sofern Sie es nicht ausdrücklich ändern.
-9) Ebenen: Hinzugefügte/bearbeitete Elemente werden unter „Ebenen" aufgelistet. Tippen Sie auf eine Zeile zum Auswählen, ▲▼ zum Ändern der Stapelreihenfolge, × zum Entfernen. Dünne Zeichnungen sind schwer anzutippen – wählen Sie sie über diese Liste.
-10) „Anwenden" integriert die aktuellen Änderungen in ein temporäres PDF und aktualisiert die Vorschau mit dem echten Aussehen. Formen und Zeichnungen bleiben nach „Anwenden" als Ebenen erhalten (weiterhin auswählbar/umsortierbar/entfernbar) und werden erst beim endgültigen Speichern zusammengeführt.
-11) „Anwenden und speichern" erzeugt das endgültige PDF. Beim Verlassen mit nicht gespeicherten Änderungen wird zuerst eine Bestätigung verlangt.
-* Das Hinzufügen/Bearbeiten von Text erfordert eingebettete Schriftarten. Wählen Sie aus Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (alle SIL OFL). Jede Schrift wird einmal heruntergeladen, dann offline nutzbar.
-
-── PDF konvertieren und zusammenstellen ──
-• Aufteilen (Seiten extrahieren): Öffnen Sie ein PDF, wählen Sie Seiten, wählen Sie „Zu einem PDF zusammenführen" oder „Ein PDF pro Seite" und exportieren Sie.
-• Zusammenführen: Wählen Sie mehrere PDFs, ordnen Sie sie an und kombinieren Sie sie zu einem.
-• Neu anordnen: Ziehen Sie Miniaturansichten, um die Seitenreihenfolge zu ändern und als neues PDF zu speichern.
-• PDF in Bilder: Konvertieren Sie jede Seite in PNG / JPEG mit dem gewünschten DPI.
-• Bilder in PDF: Wählen Sie mehrere Bilder, legen Sie die Reihenfolge fest und kombinieren Sie sie zu einem PDF.
-
-── OCR / KI-OCR ──
-• OCR / Textextraktion: Extrahiert Text aus PDFs/Bildern. Eingebetteter Text und erkannter Text werden unterschieden und können als JSON exportiert werden. Engines: Tesseract / PaddleOCR. Große Dokumente können im Hintergrund verarbeitet werden.
-• PDF-Zusammenfassung: Fassen Sie die gesamte Datei oder seitenweise mit einem LLM zusammen.
-• Laden Sie Modelle herunter und konfigurieren Sie die LLM-Verbindung unter „Einstellungen → OCR-Einstellungen und Modelle".
-
-── Einstellungen ──
-• OCR-Einstellungen und Modelle: Tesseract/PaddleOCR-Modelle und Bearbeitungsschriften herunterladen, LLM-Verbindung konfigurieren.
-• Handbuch / Datenschutzrichtlinie / Lizenzen: Diese Dokumente (Inhalt auf jedem Bildschirm kopierbar).
-
-── Offline-Nutzung ──
-• PDF- und Bildverarbeitung läuft vollständig auf dem Gerät. Netzwerk wird nur für den ersten Modell-/Schrift-Download und LLM-Anfragen verwendet.
+── Erste Schritte ──
+• Diese App macht Ihr Android-Gerät zum „OCR-API-Server“: Senden Sie ein PDF oder Bild per HTTP und erhalten Sie den erkannten Text als JSON. Die OCR läuft auf dem Gerät (Tesseract / PaddleOCR / lokales LLM Vision).
+• Die Startseite zeigt von oben: „OCR-API-Server (Status, Start/Stopp, Port, Endpunkte)“, „OCR / AI-OCR“, „PDF konvertieren und zusammenstellen“, „PDF erstellen und bearbeiten“, „Einstellungen“ und „Verarbeitungsstatus / Protokoll“.
+• Laden Sie zuerst die OCR-Modelle der benötigten Sprachen unter „Einstellungen → OCR-Einstellungen und Modelle“ (einmalig).
+• Die App enthält keine Werbung.
 
 ── OCR-API-Server ──
-Tippen Sie oben auf dem Startbildschirm auf „API starten", um dieses Gerät zu einem OCR-API-Server zu machen: Er nimmt PDFs und Bilder entgegen und liefert den Text als JSON.
+■ Starten / Stoppen
+1) Tippen Sie oben auf der Startseite auf „API starten“. Der Endpunkt (z. B. http://192.168.1.10:8765/ocr) wird angezeigt; Tippen kopiert ihn.
+2) Vom selben Gerät: http://127.0.0.1:<Port>; aus demselben WLAN: http://<Geräte-IP>:<Port>.
+3) Stoppen: „API stoppen“, „Stopp“ in der Benachrichtigung oder „Beenden“. Der Port (Standard 8765) ist im gestoppten Zustand änderbar. „Verarbeitungsstatus / Protokoll“ listet Starts, Anfragen und Fehler.
 
-■ Dauerbetrieb: Einmal gestartet, läuft er nach dem Schließen der App im Hintergrund weiter (mit Benachrichtigung) und startet nach Prozessende oder Geräteneustart erneut. Er stoppt nur über „API stoppen", „Beenden" oder „Stoppen" in der Benachrichtigung. Die Ausnahme von der Akkuoptimierung erhöht die Zuverlässigkeit.
+■ Dauerbetrieb
+• Einmal gestartet läuft er im Hintergrund (mit Benachrichtigung) und startet nach Schließen der App, Prozessende oder Neustart automatisch neu; ein Watchdog holt ihn zurück.
+• „Von der Akkuoptimierung ausnehmen“ erhöht die Zuverlässigkeit. Während einer Anfrage bleibt das Gerät wach (OCR auch bei ausgeschaltetem Bildschirm).
 
-■ Aktivierung durch eine andere App (Intent)
+■ Start / Stopp aus anderen Apps (Intent)
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  Blockiert der Hersteller den direkten Dienststart (z. B. ZTE/Nubia „AutoLaunch“), die unsichtbare Start-Activity verwenden:
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ Endpunkt
-  POST http://<Geräte-IP>:<Port>/ocr
-  POST http://127.0.0.1:<Port>/ocr   (vom gleichen Gerät)
+■ Endpunkte
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
 
-■ Anforderungsformat: multipart/form-data
-  Felder: file (erforderlich), engine (optional, Standard: tesseract), lang (optional, Standard: eng)
+■ Anfrage (Felder)
+  Content-Type: multipart/form-data
+    file   (Pflicht)  image (PNG/JPEG/WebP/BMP) / PDF
+    engine (optional)  tesseract (Standard) | paddleocr | llm
+    lang   (optional)  eng (Standard) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (optional)  36-600 (Standard 150, PDF)
 
-■ Antwort (HTTP 200): {"pages":[...],"engine":"...","languages":[...],"pageCount":1}
-■ Fehler: HTTP 400/500 mit {"error":"..."}
-■ Beispiel: curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=deu"
-■ Zustandsprüfung: GET http://<IP>:<Port>/health → {"status":"ok"}
-■ Hinweis: Nur in vertrauenswürdigen lokalen Netzwerken verwenden (keine Authentifizierung).
+■ Antwort (HTTP 200)
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks: Text und Position jeder Zeile. box in Pixeln auf dem OCR-Bild (width × height; bei PDF die Größe nach dem Rendern mit dpi), Ursprung oben links. LLM Vision liefert keine Positionen, box entfällt.
+■ Fehler: HTTP 400 / 500 + {"error":"..."}
+
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
+
+■ Python
+import requests
+with open("doc.pdf", "rb") as f:
+    r = requests.post("http://192.168.1.10:8765/ocr",
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
+
+■ Hinweise
+• Keine Authentifizierung: nur in vertrauenswürdigen lokalen Netzen verwenden, nie ins Internet freigeben.
+• Große PDFs brauchen Zeit (Sekunden bis Dutzende Sekunden pro Seite).
+
+── OCR / AI-OCR (in der App) ──
+• OCR / Textextraktion: unterscheidet eingebetteten und OCR-Text, JSON-Export, Hintergrundausführung möglich.
+  - Tesseract: Japanisch (horizontal/vertikal), Englisch, Chinesisch (vereinfacht/traditionell), Koreanisch, Griechisch, Russisch, Arabisch, Hebräisch, Mathematik
+  - PaddleOCR: Japanisch (horizontal/vertikal), Englisch, Chinesisch (vereinfacht/traditionell), Koreanisch, Russisch (Kyrillisch), Arabisch
+• PDF-Zusammenfassung und KI-Prompt: LLM-Verarbeitung der ganzen Datei oder pro Seite (OCR→LLM / Vision).
+• Standard-LLM ist der lokale Server der Begleit-App (com.micklab.llama), der bei Bedarf automatisch gestartet wird. Ollama / OpenAI-kompatible Server sind ebenfalls möglich.
+
+── PDF konvertieren und zusammenstellen ──
+• Das Original wird nie verändert; Ergebnisse werden als neue Dateien gespeichert (Standard „Download/PDFToolkit“).
+• Teilen, Zusammenführen, Neu anordnen, PDF zu Bildern (PNG/JPEG, DPI), Bilder zu PDF.
+
+── PDF erstellen und bearbeiten ──
+• PDF öffnen oder mit leerer Seite beginnen. Text, Bilder, Formen, Zeichnungen und Hintergrund hinzufügen; vorhandenen Text ersetzen oder löschen; Ebenen verwalten (Auswahl, Reihenfolge, Löschen).
+• „Seite hinzufügen/einfügen“ und „Diese Seite löschen“ verwalten Seiten. „Anwenden und speichern“ erzeugt das finale PDF.
+• Schriften: Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL). Download bei erster Auswahl, danach offline. Arabisch und Hebräisch (rechts nach links) werden automatisch geformt.
+
+── Einstellungen ──
+• OCR-Einstellungen und Modelle: Tesseract-/PaddleOCR-Modelle, Schriften, LLM-Verbindung.
+• Sprache: Anzeigesprache der App.
+• Anleitung / Datenschutz / Lizenzen (Text kopierbar).
+
+── Netzwerk ──
+• Netzwerk nur für den ersten Download von Modellen/Schriften, Anfragen an den eingestellten LLM-Server (Standard 127.0.0.1) und eingehende Verbindungen zur OCR-API. Keine Werbung, kein Tracking.
 """.trimIndent()
 
 private val PRIVACY_DE = """
-■ Datenschutzrichtlinie
+■ Datenschutzerklärung
 
-• Die PDF-, Bild- und OCR-Verarbeitung dieser App erfolgt grundsätzlich auf dem Gerät. Dateiinhalte werden niemals an unsere Server gesendet oder von diesen gesammelt.
-• Ist der OCR-API-Server aktiviert, werden Dateien, die andere Apps oder Geräte im LAN senden, auf dem Gerät verarbeitet und das Ergebnis an den Absender zurückgegeben. Sie werden nach der Verarbeitung verworfen und nicht an uns übertragen. Die API hat keine Authentifizierung: nur in vertrauenswürdigen Netzwerken aktivieren.
-• Netzwerkkommunikation findet nur in folgenden Fällen statt:
-  - Erstmaliger Download von OCR-Modellen (Tesseract / PaddleOCR) oder Schriften.
-  - Anfragen an den konfigurierten LLM-Server bei Verwendung von „Lokales LLM Vision" / „Zusammenfassung". Der Standard-Endpunkt ist auf dem Gerät (127.0.0.1); wenn Sie einen externen Server angeben, werden Seitenbilder und extrahierter Text an diesen gesendet. Das Ziel hängt von Ihren eigenen Einstellungen ab.
-  - Werbeanzeige: Diese App verwendet Google AdMob zur Auslieferung von Werbung.
-• Quelldateien sind schreibgeschützt; die Originaldatei wird nie überschrieben. Die Ausgabe wird immer als neue Datei erstellt.
-• Werbung: Diese App verwendet Google AdMob (bereitgestellt von Google LLC). Zur Auslieferung von Werbung kann Google die Werbe-ID (AAID), IP-Adresse, Geräteinformationen und Nutzungsdaten erheben und verwenden. Diese Daten werden von Google als Drittpartei gemäß der Google-Datenschutzrichtlinie verarbeitet. Die Inhalte Ihrer Dateien werden nie zu Werbezwecken gesendet.
-  - Datenverwendung durch Google: https://policies.google.com/technologies/partner-sites
-  - Sie können die Personalisierung von Werbung einschränken, indem Sie Ihre Werbe-ID unter „Einstellungen → Google → Werbung" zurücksetzen/deaktivieren.
-• Abgesehen von der oben genannten Werbeauslieferung führt die App keine eigene Analyse oder kein Tracking durch.
+• Die Verarbeitung von PDFs, Bildern und OCR erfolgt grundsätzlich auf dem Gerät. Dateiinhalte werden nie an unsere Server gesendet oder gesammelt.
+• Ist der OCR-API-Server aktiviert, werden Dateien anderer Apps auf dem Gerät oder von Geräten im LAN auf dem Gerät verarbeitet und das Ergebnis an den Absender zurückgegeben. Empfangene Dateien werden danach verworfen und weder gespeichert noch an uns gesendet. Die API hat keine Authentifizierung – nur in vertrauenswürdigen Netzen aktivieren.
+• Netzwerkkommunikation nur in diesen Fällen:
+  - Erster Download von OCR-Modellen (Tesseract / PaddleOCR) oder Schriften.
+  - Anfragen an den eingestellten LLM-Server (Vision, Zusammenfassung, KI-Prompt, engine=llm). Standard ist das Gerät selbst (127.0.0.1); bei einem externen Server werden Seitenbilder und extrahierter Text dorthin gesendet.
+  - Annahme und Beantwortung von Verbindungen zum OCR-API-Server.
+• Eingabedateien werden nur gelesen; Ausgaben sind immer neue Dateien.
+• Keine Werbung, keine Erfassung der Werbe-ID, keine Analyse und kein Tracking.
 
 Bei Fragen wenden Sie sich bitte an den App-Anbieter.
 """.trimIndent()
@@ -738,7 +730,6 @@ Diese App verwendet die folgende Open-Source-Software und Schriften. Den vollst�
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • PaddleOCR-Modelle (PP-OCR / verteilt über RapidOCR) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — gemäß Google-Nutzungsbedingungen
 • Schriften (alle SIL Open Font License 1.1):
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -760,84 +751,109 @@ Die oben genannten Schriften sind in der App gebündelt und unter SIL OFL 1.1 in
 private val MANUAL_ES = """
 ■ Manual de usuario
 
-── General ──
-• La pantalla de inicio muestra de arriba abajo: «Servidor API OCR (estado, iniciar/detener, puerto, puntos de acceso)», «OCR / IA-OCR», «Convertir y componer PDF», «Crear y editar PDF», «Ajustes» y «Estado del proceso / registro». Toca un título para desplegarlo.
-• Los archivos de entrada son de solo lectura; el original nunca se modifica. Los resultados siempre se guardan como nuevos archivos.
-• Elige la carpeta de salida en «Carpeta de salida» de cada pantalla. Por defecto se guarda en «Download/PDFToolkit» del dispositivo.
-
-── Crear y editar PDF ──
-■ Editar PDF (añadir texto/imágenes/formas/dibujo, editar texto existente)
-1) Abre un PDF con «Elegir PDF» o crea una página en blanco con «Empezar en blanco» (elige tamaño de página y color de fondo).
-   • Al abrir un PDF existente o crear uno nuevo, un aviso indica que, debido al formato PDF, añadir, cambiar o mover texto puede alterar la fuente o el formato.
-2) Navega entre páginas con «◀ Ant. / Sig. ▶» bajo la vista previa.
-3) Añadir texto: escribe en el campo «Texto» (saltos de línea permitidos), elige tamaño/color/estilo/fuente, luego «Añadir». Se coloca en la vista previa; arrastra para mover.
-4) Añadir imagen: elígela en «Imagen» y se coloca en la vista previa. Arrastra para mover; puedes escalar y rotar.
-5) Añadir forma: en «Forma» elige rectángulo/óvalo, color de borde, relleno y grosor, luego arrastra en el lienzo para dibujarla.
-6) Dibujar: en «Dibujo» elige el color y el grosor del pincel y dibuja a mano alzada.
-7) Fondo: en «Fondo» elige un color y «Aplicar» para rellenar toda la página detrás del contenido.
-8) Editar texto existente: toca texto en la vista previa para seleccionarlo. Introduce «Texto de reemplazo» o elige «Eliminar el texto original». También puedes cambiar tamaño/color/estilo/fuente.
-   • Si la fuente y el juego de caracteres coinciden, se reemplaza en el lugar.
-   • Para caracteres no mostrables, movimientos o cambios de tamaño/color/fuente/estilo, toda la secuencia se regenera conservando su formato original (fuente/tamaño/color/estilo); el aspecto original se mantiene salvo que lo cambies explícitamente.
-9) Capas: los elementos añadidos/editados aparecen en «Capas». Toca una fila para seleccionarla, ▲▼ para cambiar el orden de apilamiento, × para eliminarla. Los dibujos finos son difíciles de tocar; selecciónalos desde esta lista.
-10) «Aplicar» integra las ediciones actuales en un PDF temporal y actualiza la vista previa con el aspecto real. Las formas y los dibujos permanecen como capas tras «Aplicar» (aún seleccionables/reordenables/eliminables) y solo se aplanan al guardar definitivamente.
-11) «Aplicar y guardar» genera el PDF final. Salir con cambios sin guardar pide confirmación primero.
-* Añadir/editar texto requiere fuentes integradas. Elige entre Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (todas SIL OFL). Cada fuente se descarga una vez y luego funciona sin conexión.
-
-── Convertir y componer PDF ──
-• Dividir (extraer páginas): abre un PDF, selecciona páginas, elige «Combinar en un PDF» o «Un PDF por página» y exporta.
-• Combinar: elige varios PDFs, ordénalos y combínalos en uno.
-• Reordenar: arrastra miniaturas para cambiar el orden de páginas y guarda como nuevo PDF.
-• PDF a imágenes: convierte cada página a PNG / JPEG con el DPI deseado.
-• Imágenes a PDF: elige varias imágenes, establece el orden y combínalas en un PDF.
-
-── OCR / IA-OCR ──
-• OCR / Extracción de texto: extrae texto de PDFs/imágenes. El texto incrustado y el reconocido por OCR se distinguen y pueden exportarse como JSON. Motores: Tesseract / PaddleOCR. Los documentos grandes pueden procesarse en segundo plano.
-• Resumen PDF: resume el archivo completo o página por página con un LLM.
-• Descarga modelos y configura la conexión LLM en «Ajustes → Ajustes y modelos OCR».
-
-── Ajustes ──
-• Ajustes y modelos OCR: descarga modelos Tesseract/PaddleOCR y fuentes de edición, configura la conexión LLM.
-• Manual / Política de privacidad / Licencias: estos documentos (el cuerpo puede copiarse en cada pantalla).
-
-── Uso sin conexión ──
-• El procesamiento de PDF e imágenes se realiza completamente en el dispositivo. La red solo se usa para el primer download de modelos/fuentes y solicitudes LLM.
+── Primeros pasos ──
+• Esta app convierte tu dispositivo Android en un «servidor API OCR»: envía un PDF o una imagen por HTTP y recibe el texto reconocido en JSON. El OCR se ejecuta en el dispositivo (Tesseract / PaddleOCR / LLM Vision local).
+• El inicio muestra de arriba abajo: «Servidor API OCR (estado, iniciar/detener, puerto, endpoints)», «OCR / AI-OCR», «Convertir y componer PDF», «Crear y editar PDF», «Ajustes» y «Estado del proceso / registro».
+• Primero descarga los modelos OCR de los idiomas necesarios en «Ajustes → Ajustes OCR y modelos» (una sola vez).
+• La app no contiene anuncios.
 
 ── Servidor API OCR ──
-Toca «Iniciar API» en la parte superior de la pantalla de inicio para convertir este dispositivo en un servidor API OCR: recibe PDF e imágenes y devuelve el texto en JSON.
+■ Iniciar / detener
+1) Toca «Iniciar API» en la parte superior del inicio. Se muestra el endpoint (p. ej. http://192.168.1.10:8765/ocr); tócalo para copiarlo.
+2) Desde el mismo dispositivo: http://127.0.0.1:<puerto>; desde la misma Wi-Fi: http://<IP-dispositivo>:<puerto>.
+3) Detener: «Detener API», «Detener» en la notificación o «Salir». El puerto (8765 por defecto) se cambia con la API detenida. «Estado del proceso / registro» muestra inicios, peticiones y errores.
 
-■ Siempre activo: una vez iniciado sigue en segundo plano (con notificación) tras cerrar la app y se reanuda tras finalizar el proceso o reiniciar el dispositivo. Solo se detiene con «Detener API», «Salir» o «Detener» en la notificación. Excluirlo de la optimización de batería mejora la fiabilidad.
+■ Siempre activo
+• Una vez iniciado sigue en segundo plano (con notificación) y se reanuda tras cerrar la app, finalizar el proceso o reiniciar; un watchdog lo recupera si se detiene.
+• Activa «Excluir de la optimización de batería» para más fiabilidad. Durante una petición el dispositivo se mantiene despierto (OCR con la pantalla apagada).
 
-■ Activación desde otra app (Intent)
+■ Iniciar / detener desde otra app (Intent)
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  Si el fabricante bloquea el inicio directo del servicio (p. ej. ZTE/Nubia «AutoLaunch»), usa la Activity de arranque invisible:
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ Endpoint: POST http://<IP-dispositivo>:<puerto>/ocr
-■ Formato: multipart/form-data — campos: file (obligatorio), engine (opcional), lang (opcional)
-■ Respuesta: {"pages":[...],"engine":"...","languages":[...],"pageCount":1}
-■ Ejemplo: curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=spa"
-■ Comprobación: GET http://<IP>:<puerto>/health → {"status":"ok"}
-■ Nota: Solo usar en redes locales de confianza (sin autenticación).
+■ Endpoints
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
+
+■ Petición (campos)
+  Content-Type: multipart/form-data
+    file   (obligatorio)  image (PNG/JPEG/WebP/BMP) / PDF
+    engine (opcional)  tesseract (por defecto) | paddleocr | llm
+    lang   (opcional)  eng (por defecto) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (opcional)  36-600 (por defecto 150, PDF)
+
+■ Respuesta (HTTP 200)
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks: texto y posición de cada línea. box en píxeles sobre la imagen OCR (width × height; en PDF, el tamaño tras renderizar a dpi), origen arriba a la izquierda. LLM Vision no da posiciones: se omite box.
+■ Errores: HTTP 400 / 500 + {"error":"..."}
+
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
+
+■ Python
+import requests
+with open("doc.pdf", "rb") as f:
+    r = requests.post("http://192.168.1.10:8765/ocr",
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
+
+■ Notas
+• Sin autenticación: úsala solo en redes locales de confianza y nunca la expongas a Internet.
+• Los PDF grandes tardan (de segundos a decenas de segundos por página).
+
+── OCR / AI-OCR (desde la app) ──
+• OCR / Extracción de texto: distingue texto incrustado y texto OCR, exporta JSON y puede ejecutarse en segundo plano.
+  - Tesseract: japonés (horizontal/vertical), inglés, chino (simplificado/tradicional), coreano, griego, ruso, árabe, hebreo, matemáticas
+  - PaddleOCR: japonés (horizontal/vertical), inglés, chino (simplificado/tradicional), coreano, ruso (cirílico), árabe
+• Resumen PDF y Prompt IA: procesamiento LLM del archivo completo o por página (OCR→LLM / Vision).
+• Por defecto el LLM es el servidor local de la app complementaria (com.micklab.llama), que se inicia automáticamente si hace falta. También se admiten servidores Ollama / compatibles con OpenAI.
+
+── Convertir y componer PDF ──
+• El original nunca se modifica; los resultados se guardan como archivos nuevos (por defecto «Download/PDFToolkit»).
+• Dividir, Unir, Reordenar, PDF a imágenes (PNG/JPEG, DPI), Imágenes a PDF.
+
+── Crear y editar PDF ──
+• Abre un PDF o empieza con una página en blanco. Añade texto, imágenes, formas, dibujo y fondo; reemplaza o elimina texto existente; gestiona capas (selección, orden, eliminación).
+• «Añadir/insertar página» y «Eliminar esta página» gestionan las páginas. «Aplicar y guardar» genera el PDF final.
+• Fuentes: Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL). Se descargan al elegirlas por primera vez y luego funcionan sin conexión. Árabe y hebreo (de derecha a izquierda) se ajustan automáticamente.
+
+── Ajustes ──
+• Ajustes OCR y modelos: modelos Tesseract / PaddleOCR, fuentes, conexión LLM.
+• Idioma: idioma de la interfaz.
+• Manual / Política de privacidad / Licencias (texto copiable).
+
+── Red ──
+• La red solo se usa para la primera descarga de modelos/fuentes, las peticiones al servidor LLM configurado (127.0.0.1 por defecto) y las conexiones entrantes a la API OCR. Sin anuncios ni rastreo.
 """.trimIndent()
 
 private val PRIVACY_ES = """
 ■ Política de privacidad
 
-• El procesamiento de PDF, imágenes y OCR de esta aplicación se realiza en principio en el dispositivo. El contenido de los archivos nunca se envía a nuestros servidores ni es recopilado por ellos.
-• Cuando el servidor API OCR está activado, los archivos enviados por otras apps o por dispositivos de la LAN se procesan en el dispositivo y el resultado se devuelve al remitente. Se descartan tras el procesamiento y no se nos envían. La API no tiene autenticación: actívala solo en redes de confianza.
-• La comunicación de red solo ocurre en los siguientes casos:
+• El procesamiento de PDF, imágenes y OCR se realiza, por norma, en el dispositivo. El contenido de los archivos nunca se envía a nuestros servidores ni se recopila.
+• Con el servidor API OCR activado, los archivos enviados por otras apps del dispositivo o por equipos de la LAN se procesan en el dispositivo y el resultado se devuelve al remitente. Después se descartan; no se guardan ni se nos envían. La API no tiene autenticación: actívala solo en redes de confianza.
+• La comunicación de red solo ocurre en estos casos:
   - Primera descarga de modelos OCR (Tesseract / PaddleOCR) o fuentes.
-  - Solicitudes al servidor LLM configurado al usar «LLM Vision local» / «Resumen». El endpoint predeterminado está en el dispositivo (127.0.0.1); si especificas un servidor externo, las imágenes de página y el texto extraído se envían a ese servidor. El destino depende de tu propia configuración.
-  - Visualización de anuncios: esta aplicación usa Google AdMob para mostrar anuncios.
-• Los archivos de entrada son de solo lectura; el archivo original nunca se sobreescribe. La salida siempre se crea como un nuevo archivo.
-• Publicidad: esta aplicación usa Google AdMob (proporcionado por Google LLC). Para servir anuncios, Google puede recopilar y usar el identificador publicitario (AAID), dirección IP, información del dispositivo y datos de uso. Estos datos son tratados por Google como tercero según la política de privacidad de Google. El contenido de tus archivos nunca se envía con fines publicitarios.
-  - Uso de datos por Google: https://policies.google.com/technologies/partner-sites
-  - Puedes limitar la personalización de anuncios reseteando/desactivando tu ID publicitario en «Ajustes → Google → Anuncios» de tu dispositivo.
-• Más allá de la entrega de anuncios indicada, la aplicación no realiza ninguna analítica ni seguimiento propio.
+  - Peticiones al servidor LLM configurado (Vision, resumen, prompt IA, engine=llm). Por defecto en el dispositivo (127.0.0.1); si indicas un servidor externo, las imágenes de página y el texto extraído se envían a ese servidor.
+  - Recepción y respuesta de conexiones al servidor API OCR.
+• Los archivos de entrada son de solo lectura; la salida siempre es un archivo nuevo.
+• Sin anuncios, sin recopilación del ID de publicidad, sin análisis ni rastreo.
 
-Para consultas, contacta al proveedor de la aplicación.
+Para cualquier consulta, contacta con el proveedor de la app.
 """.trimIndent()
 
 private val LICENSES_ES = """
@@ -849,7 +865,6 @@ Esta aplicación usa el siguiente software de código abierto y fuentes. Para el
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • Modelos PaddleOCR (PP-OCR / distribuidos vía RapidOCR) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — sujeto a los términos de Google
 • Fuentes (todas bajo SIL Open Font License 1.1):
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -869,86 +884,111 @@ Las fuentes anteriores están incluidas en la aplicación e integradas en PDFs b
 // ── Italian ───────────────────────────────────────────────────────────────────
 
 private val MANUAL_IT = """
-■ Manuale utente
+■ Manuale d'uso
 
-── Generale ──
-• La schermata iniziale mostra dall'alto: «Server API OCR (stato, avvia/ferma, porta, endpoint)», «OCR / AI-OCR», «Converti e componi PDF», «Crea e modifica PDF», «Impostazioni» e «Stato elaborazione / log». Tocca un titolo per espanderlo.
-• I file sorgente sono in sola lettura; l'originale non viene mai modificato. I risultati vengono sempre salvati come nuovi file.
-• Scegli la cartella di output in «Cartella di output» su ogni schermata. Per impostazione predefinita i file vengono salvati in «Download/PDFToolkit» sul dispositivo.
-
-── Crea e modifica PDF ──
-■ Modifica PDF (aggiungi testo/immagini/forme/disegno, modifica testo esistente)
-1) Apri un PDF con «Scegli PDF» o crea una pagina vuota con «Inizia da pagina bianca» (scegli dimensione della pagina e colore di sfondo).
-   • All'apertura di un PDF esistente o alla creazione di uno nuovo, un avviso indica che, a causa del formato PDF, aggiungere, modificare o spostare testo può alterare il carattere o la formattazione.
-2) Naviga tra le pagine con «◀ Prec. / Succ. ▶» sotto l'anteprima.
-3) Aggiungere testo: digita nel campo «Testo» (a capo consentiti), scegli dimensione/colore/stile/font, poi «Aggiungi». Viene posizionato nell'anteprima; trascina per spostarlo.
-4) Aggiungere immagine: sceglila sotto «Immagine» e viene posizionata nell'anteprima. Trascina per spostarla; puoi ridimensionarla e ruotarla.
-5) Aggiungere forma: in «Forma» scegli rettangolo/ovale, colore del bordo, riempimento e spessore, poi trascina sulla tela per disegnarla.
-6) Disegno: in «Disegno» scegli colore e spessore del pennello e disegna a mano libera.
-7) Sfondo: in «Sfondo» scegli un colore e «Applica» per riempire l'intera pagina dietro il contenuto.
-8) Modificare testo esistente: tocca il testo nell'anteprima per selezionarlo. Inserisci «Testo sostitutivo» o scegli «Elimina testo originale». Dimensione, colore, stile e font possono essere cambiati.
-   • Se font e set di caratteri corrispondono, il testo viene sostituito in loco.
-   • Per caratteri non visualizzabili, spostamenti o cambi di dimensione/colore/font/stile, l'intera sequenza viene rigenerata conservando la formattazione originale (font/dimensione/colore/stile); l'aspetto originale è mantenuto salvo modifica esplicita.
-9) Livelli: gli elementi aggiunti/modificati sono elencati in «Livelli». Tocca una riga per selezionarla, ▲▼ per cambiare l'ordine di sovrapposizione, × per rimuoverla. I disegni sottili sono difficili da toccare: selezionali da questo elenco.
-10) «Applica» integra le modifiche correnti in un PDF temporaneo e aggiorna l'anteprima con l'aspetto reale. Forme e disegni restano come livelli dopo «Applica» (ancora selezionabili/riordinabili/rimovibili) e vengono uniti solo al salvataggio finale.
-11) «Applica e salva» genera il PDF finale. Uscendo con modifiche non salvate viene chiesta prima una conferma.
-* Aggiungere/modificare testo richiede font incorporati. Scegli tra Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (tutti SIL OFL). Ogni font viene scaricato una volta e poi funziona offline.
-
-── Converti e componi PDF ──
-• Dividi (estrai pagine): apri un PDF, seleziona le pagine, scegli «Combina in un unico PDF» o «Un PDF per pagina» ed esporta.
-• Unisci: scegli più PDF, ordinali e combinali in uno.
-• Riordina: trascina le miniature per cambiare l'ordine delle pagine e salva come nuovo PDF.
-• PDF in immagini: converti ogni pagina in PNG / JPEG con il DPI desiderato.
-• Immagini in PDF: scegli più immagini, imposta l'ordine e combinale in un PDF.
-
-── OCR / AI-OCR ──
-• OCR / Estrazione testo: estrae testo da PDF/immagini distinguendo testo incorporato e OCR (esportabile come JSON). Motori: Tesseract / PaddleOCR. I documenti grandi possono essere elaborati in background.
-• Riepilogo PDF: riepiloga il file intero o pagina per pagina con un LLM.
-• Scarica modelli e configura la connessione LLM in «Impostazioni → Impostazioni e modelli OCR».
-
-── Impostazioni ──
-• Impostazioni e modelli OCR: scarica modelli Tesseract/PaddleOCR e font di editing, configura la connessione LLM.
-• Manuale / Informativa sulla privacy / Licenze: questi documenti (il corpo può essere copiato su ogni schermata).
-
-── Utilizzo offline ──
-• L'elaborazione di PDF e immagini avviene interamente sul dispositivo. La rete viene usata solo per il primo download di modelli/font e le richieste LLM.
+── Per iniziare ──
+• Questa app trasforma il dispositivo Android in un «server API OCR»: invia un PDF o un'immagine via HTTP e ricevi il testo riconosciuto in JSON. L'OCR gira sul dispositivo (Tesseract / PaddleOCR / LLM Vision locale).
+• La home mostra dall'alto: «Server API OCR (stato, avvio/arresto, porta, endpoint)», «OCR / AI-OCR», «Converti e componi PDF», «Crea e modifica PDF», «Impostazioni» e «Stato elaborazione / log».
+• Scarica prima i modelli OCR delle lingue necessarie in «Impostazioni → Impostazioni OCR e modelli» (una sola volta).
+• L'app non contiene pubblicità.
 
 ── Server API OCR ──
-Tocca «Avvia API» in cima alla schermata iniziale per trasformare questo dispositivo in un server API OCR: riceve PDF e immagini e restituisce il testo in JSON.
+■ Avvio / arresto
+1) Tocca «Avvia API» in alto nella home. Viene mostrato l'endpoint (es. http://192.168.1.10:8765/ocr); toccalo per copiarlo.
+2) Dallo stesso dispositivo: http://127.0.0.1:<porta>; dalla stessa Wi-Fi: http://<IP-dispositivo>:<porta>.
+3) Arresto: «Ferma API», «Ferma» nella notifica o «Esci». La porta (predefinita 8765) si cambia ad API ferma. «Stato elaborazione / log» elenca avvii, richieste ed errori.
 
-■ Sempre attivo: una volta avviato continua in background (con notifica) dopo la chiusura dell'app e riprende dopo la terminazione del processo o il riavvio. Si ferma solo con «Ferma API», «Esci» o «Ferma» nella notifica. L'esclusione dall'ottimizzazione batteria ne migliora l'affidabilità.
+■ Sempre attivo
+• Una volta avviato resta in background (con notifica) e riparte dopo la chiusura dell'app, l'arresto del processo o il riavvio; un watchdog lo ripristina se si ferma.
+• Attiva «Escludi dall'ottimizzazione batteria» per maggiore affidabilità. Durante una richiesta il dispositivo resta attivo (OCR anche a schermo spento).
 
-■ Attivazione da un'altra app (Intent)
+■ Avvio / arresto da altre app (Intent)
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  Se il produttore blocca l'avvio diretto del servizio (es. ZTE/Nubia «AutoLaunch»), usa l'Activity di avvio invisibile:
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ Endpoint: POST http://<IP-dispositivo>:<porta>/ocr
-■ Formato: multipart/form-data — campi: file (obbligatorio), engine (opzionale), lang (opzionale)
-■ Risposta: {"pages":[...],"engine":"...","languages":[...],"pageCount":1}
-■ Esempio: curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=ita"
-■ Stato: GET http://<IP>:<porta>/health → {"status":"ok"}
-■ Nota: Usare solo su reti locali attendibili (nessuna autenticazione).
+■ Endpoint
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
+
+■ Richiesta (campi)
+  Content-Type: multipart/form-data
+    file   (obbligatorio)  image (PNG/JPEG/WebP/BMP) / PDF
+    engine (facoltativo)  tesseract (predefinito) | paddleocr | llm
+    lang   (facoltativo)  eng (predefinito) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (facoltativo)  36-600 (predefinito 150, PDF)
+
+■ Risposta (HTTP 200)
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks: testo e posizione di ogni riga. box è in pixel sull'immagine OCR (width × height; per i PDF, la dimensione dopo il rendering a dpi), origine in alto a sinistra. LLM Vision non fornisce posizioni: box è omesso.
+■ Errori: HTTP 400 / 500 + {"error":"..."}
+
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
+
+■ Python
+import requests
+with open("doc.pdf", "rb") as f:
+    r = requests.post("http://192.168.1.10:8765/ocr",
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
+
+■ Note
+• Nessuna autenticazione: usala solo su reti locali affidabili e non esporla mai a Internet.
+• I PDF grandi richiedono tempo (da secondi a decine di secondi per pagina).
+
+── OCR / AI-OCR (dall'app) ──
+• OCR / Estrazione testo: distingue testo incorporato e testo OCR, esporta JSON, può girare in background.
+  - Tesseract: giapponese (orizzontale/verticale), inglese, cinese (semplificato/tradizionale), coreano, greco, russo, arabo, ebraico, matematica
+  - PaddleOCR: giapponese (orizzontale/verticale), inglese, cinese (semplificato/tradizionale), coreano, russo (cirillico), arabo
+• Riepilogo PDF e Prompt IA: elaborazione LLM dell'intero file o per pagina (OCR→LLM / Vision).
+• Per impostazione predefinita l'LLM è il server locale dell'app companion (com.micklab.llama), avviato automaticamente se necessario. Supportati anche server Ollama / compatibili OpenAI.
+
+── Converti e componi PDF ──
+• L'originale non viene mai modificato; i risultati sono salvati come nuovi file (predefinito «Download/PDFToolkit»).
+• Dividi, Unisci, Riordina, PDF in immagini (PNG/JPEG, DPI), Immagini in PDF.
+
+── Crea e modifica PDF ──
+• Apri un PDF o parti da una pagina vuota. Aggiungi testo, immagini, forme, disegno e sfondo; sostituisci o elimina il testo esistente; gestisci i livelli (selezione, ordine, eliminazione).
+• «Aggiungi/inserisci pagina» ed «Elimina questa pagina» gestiscono le pagine. «Applica e salva» genera il PDF finale.
+• Font: Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL). Scaricati alla prima selezione, poi offline. Arabo ed ebraico (da destra a sinistra) sono gestiti automaticamente.
+
+── Impostazioni ──
+• Impostazioni OCR e modelli: modelli Tesseract / PaddleOCR, font, connessione LLM.
+• Lingua: lingua dell'interfaccia.
+• Manuale / Privacy / Licenze (testo copiabile).
+
+── Rete ──
+• La rete è usata solo per il primo download di modelli/font, le richieste al server LLM configurato (predefinito 127.0.0.1) e le connessioni in entrata all'API OCR. Nessuna pubblicità né tracciamento.
 """.trimIndent()
 
 private val PRIVACY_IT = """
 ■ Informativa sulla privacy
 
-• L'elaborazione di PDF, immagini e OCR di questa app avviene in linea di principio sul dispositivo. Il contenuto dei file non viene mai inviato ai nostri server né raccolto da essi.
-• Quando il server API OCR è abilitato, i file inviati da altre app o da dispositivi della LAN vengono elaborati sul dispositivo e il risultato viene restituito al mittente. Vengono eliminati dopo l'elaborazione e non ci vengono trasmessi. L'API non ha autenticazione: abilitala solo su reti attendibili.
-• La comunicazione di rete avviene solo nei seguenti casi:
-  - Primo download di modelli OCR (Tesseract / PaddleOCR) o font.
-  - Richieste al server LLM configurato durante l'utilizzo di «LLM Vision locale» / «Riepilogo». L'endpoint predefinito è sul dispositivo (127.0.0.1); se specifichi un server esterno, le immagini di pagina e il testo estratto vengono inviati a quel server. La destinazione dipende dalle tue impostazioni.
-  - Visualizzazione di annunci: questa app utilizza Google AdMob per erogare annunci pubblicitari.
-• I file sorgente sono in sola lettura; il file originale non viene mai sovrascritto. L'output viene sempre creato come nuovo file.
-• Pubblicità: questa app utilizza Google AdMob (fornito da Google LLC). Per erogare annunci, Google può raccogliere e utilizzare l'identificatore pubblicitario (AAID), l'indirizzo IP, le informazioni sul dispositivo e i dati di utilizzo. Questi dati sono trattati da Google come terza parte ai sensi della politica sulla privacy di Google. Il contenuto dei tuoi file non viene mai inviato a fini pubblicitari.
-  - Utilizzo dei dati da parte di Google: https://policies.google.com/technologies/partner-sites
-  - Puoi limitare la personalizzazione degli annunci reimpostando/disattivando il tuo ID pubblicitario in «Impostazioni → Google → Annunci» sul tuo dispositivo.
-• Oltre all'erogazione di annunci sopra indicata, l'app non esegue analisi o tracciamento proprietari.
+• L'elaborazione di PDF, immagini e OCR avviene, di norma, sul dispositivo. Il contenuto dei file non viene mai inviato ai nostri server né raccolto.
+• Con il server API OCR attivo, i file inviati da altre app del dispositivo o da dispositivi della LAN sono elaborati sul dispositivo e il risultato è restituito al mittente. Poi vengono eliminati; non sono salvati né inviati a noi. L'API non ha autenticazione: attivala solo su reti affidabili.
+• La comunicazione di rete avviene solo in questi casi:
+  - Primo download dei modelli OCR (Tesseract / PaddleOCR) o dei font.
+  - Richieste al server LLM configurato (Vision, riepilogo, prompt IA, engine=llm). Predefinito sul dispositivo (127.0.0.1); se indichi un server esterno, le immagini delle pagine e il testo estratto vengono inviati a quel server.
+  - Ricezione e risposta alle connessioni al server API OCR.
+• I file di input sono di sola lettura; l'output è sempre un nuovo file.
+• Nessuna pubblicità, nessuna raccolta dell'ID pubblicitario, nessuna analisi né tracciamento.
 
-Per domande, contatta il fornitore dell'applicazione.
+Per domande, contatta il fornitore dell'app.
 """.trimIndent()
 
 private val LICENSES_IT = """
@@ -960,7 +1000,6 @@ Questa app utilizza i seguenti software open-source e font. Per il testo complet
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • Modelli PaddleOCR (PP-OCR / distribuiti tramite RapidOCR) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — disciplinato dai termini di Google
 • Font (tutti sotto SIL Open Font License 1.1):
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -982,84 +1021,109 @@ I font di cui sopra sono inclusi nell'app e incorporati nei PDF ai sensi di SIL 
 private val MANUAL_PT = """
 ■ Manual do usuário
 
-── Geral ──
-• A tela inicial mostra de cima para baixo: «Servidor API OCR (status, iniciar/parar, porta, endpoints)», «OCR / IA-OCR», «Converter e compor PDF», «Criar e editar PDF», «Configurações» e «Status do processamento / log». Toque em um título para expandi-lo.
-• Os arquivos de entrada são somente leitura; o original nunca é modificado. Os resultados são sempre salvos como novos arquivos.
-• Escolha a pasta de saída em «Pasta de saída» em cada tela. Por padrão, os arquivos são salvos em «Download/PDFToolkit» no dispositivo.
-
-── Criar e editar PDF ──
-■ Editar PDF (adicionar texto/imagens/formas/desenho, editar texto existente)
-1) Abra um PDF com «Escolher PDF» ou crie uma página em branco com «Começar em branco» (escolha o tamanho da página e a cor de fundo).
-   • Ao abrir um PDF existente ou criar um novo, um aviso informa que, devido ao formato PDF, adicionar, alterar ou mover texto pode alterar a fonte ou a formatação.
-2) Navegue entre páginas com «◀ Ant. / Próx. ▶» abaixo da pré-visualização.
-3) Adicionar texto: digite no campo «Texto» (quebras de linha permitidas), escolha tamanho/cor/estilo/fonte, depois «Adicionar». É colocado na pré-visualização; arraste para mover.
-4) Adicionar imagem: escolha em «Imagem» e ela é colocada na pré-visualização. Arraste para mover; é possível redimensionar e girar.
-5) Adicionar forma: em «Forma» escolha retângulo/oval, cor do traço, preenchimento e espessura, depois arraste na tela para desenhá-la.
-6) Desenho: em «Desenho» escolha a cor e a espessura do pincel e desenhe à mão livre.
-7) Fundo: em «Fundo» escolha uma cor e «Aplicar» para preencher a página inteira atrás do conteúdo.
-8) Editar texto existente: toque no texto da pré-visualização para selecioná-lo. Insira «Texto de substituição» ou escolha «Excluir o texto original». Tamanho, cor, estilo e fonte também podem ser alterados.
-   • Se a fonte e o conjunto de caracteres corresponderem, o texto é substituído no lugar.
-   • Para caracteres não exibíveis, movimentos ou alterações de tamanho/cor/fonte/estilo, toda a sequência é regenerada mantendo a formatação original (fonte/tamanho/cor/estilo); a aparência original é preservada, a menos que você a altere explicitamente.
-9) Camadas: os itens adicionados/editados são listados em «Camadas». Toque em uma linha para selecioná-la, ▲▼ para mudar a ordem de empilhamento, × para removê-la. Desenhos finos são difíceis de tocar; selecione-os por esta lista.
-10) «Aplicar» integra as edições atuais em um PDF temporário e atualiza a pré-visualização com a aparência real. Formas e desenhos permanecem como camadas após «Aplicar» (ainda selecionáveis/reordenáveis/removíveis) e só são achatados no salvamento final.
-11) «Aplicar e salvar» gera o PDF final. Sair com alterações não salvas pede confirmação primeiro.
-* Adicionar/editar texto requer fontes integradas. Escolha entre Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (todas SIL OFL). Cada fonte é baixada uma vez e depois funciona offline.
-
-── Converter e compor PDF ──
-• Dividir (extrair páginas): abra um PDF, selecione páginas, escolha «Combinar em um PDF» ou «Um PDF por página» e exporte.
-• Mesclar: escolha vários PDFs, ordene-os e combine-os em um.
-• Reordenar: arraste miniaturas para mudar a ordem das páginas e salve como novo PDF.
-• PDF para imagens: converta cada página em PNG / JPEG com o DPI desejado.
-• Imagens para PDF: escolha várias imagens, defina a ordem e combine-as em um PDF.
-
-── OCR / IA-OCR ──
-• OCR / Extração de texto: extrai texto de PDFs/imagens distinguindo texto incorporado de OCR (exportável como JSON). Motores: Tesseract / PaddleOCR. Documentos grandes podem ser processados em segundo plano.
-• Resumo PDF: resuma o arquivo inteiro ou página por página com um LLM.
-• Baixe modelos e configure a conexão LLM em «Configurações → Configurações e modelos OCR».
-
-── Configurações ──
-• Configurações e modelos OCR: baixe modelos Tesseract/PaddleOCR e fontes de edição, configure a conexão LLM.
-• Manual / Política de privacidade / Licenças: estes documentos (o corpo pode ser copiado em cada tela).
-
-── Uso offline ──
-• O processamento de PDF e imagens é feito inteiramente no dispositivo. A rede só é usada para o primeiro download de modelos/fontes e solicitações LLM.
+── Primeiros passos ──
+• Este app transforma seu aparelho Android em um «servidor API OCR»: envie um PDF ou imagem via HTTP e receba o texto reconhecido em JSON. O OCR roda no aparelho (Tesseract / PaddleOCR / LLM Vision local).
+• A tela inicial mostra de cima para baixo: «Servidor API OCR (status, iniciar/parar, porta, endpoints)», «OCR / AI-OCR», «Converter e compor PDF», «Criar e editar PDF», «Configurações» e «Status do processamento / log».
+• Primeiro baixe os modelos OCR dos idiomas necessários em «Configurações → Configurações de OCR e modelos» (uma única vez).
+• O app não contém anúncios.
 
 ── Servidor API OCR ──
-Toque em «Iniciar API» no topo da tela inicial para transformar este dispositivo em um servidor API OCR: ele recebe PDFs e imagens e retorna o texto em JSON.
+■ Iniciar / parar
+1) Toque em «Iniciar API» no topo da tela inicial. O endpoint (ex.: http://192.168.1.10:8765/ocr) é exibido; toque para copiar.
+2) Do mesmo aparelho: http://127.0.0.1:<porta>; da mesma Wi-Fi: http://<IP-do-aparelho>:<porta>.
+3) Parar: «Parar API», «Parar» na notificação ou «Sair». A porta (padrão 8765) pode ser alterada com a API parada. «Status do processamento / log» lista inícios, requisições e erros.
 
-■ Sempre ativo: uma vez iniciado continua em segundo plano (com notificação) após fechar o app e retoma após o fim do processo ou a reinicialização. Só para com «Parar API», «Sair» ou «Parar» na notificação. Excluí-lo da otimização de bateria melhora a confiabilidade.
+■ Sempre ativo
+• Depois de iniciado, roda em segundo plano (com notificação) e volta após fechar o app, encerrar o processo ou reiniciar; um watchdog o recupera se parar.
+• Ative «Excluir da otimização de bateria» para mais confiabilidade. Durante uma requisição o aparelho fica acordado (OCR com a tela desligada).
 
-■ Ativação por outro app (Intent)
+■ Iniciar / parar a partir de outro app (Intent)
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  Se o fabricante bloquear o início direto do serviço (ex.: ZTE/Nubia «AutoLaunch»), use a Activity de inicialização invisível:
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ Endpoint: POST http://<IP-dispositivo>:<porta>/ocr
-■ Formato: multipart/form-data — campos: file (obrigatório), engine (opcional), lang (opcional)
-■ Resposta: {"pages":[...],"engine":"...","languages":[...],"pageCount":1}
-■ Exemplo: curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=por"
-■ Verificação: GET http://<IP>:<porta>/health → {"status":"ok"}
-■ Nota: Usar apenas em redes locais confiáveis (sem autenticação).
+■ Endpoints
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
+
+■ Requisição (campos)
+  Content-Type: multipart/form-data
+    file   (obrigatório)  image (PNG/JPEG/WebP/BMP) / PDF
+    engine (opcional)  tesseract (padrão) | paddleocr | llm
+    lang   (opcional)  eng (padrão) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (opcional)  36-600 (padrão 150, PDF)
+
+■ Resposta (HTTP 200)
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks: texto e posição de cada linha. box em pixels na imagem do OCR (width × height; em PDF, o tamanho após renderizar em dpi), origem no canto superior esquerdo. LLM Vision não tem posições: box é omitido.
+■ Erros: HTTP 400 / 500 + {"error":"..."}
+
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
+
+■ Python
+import requests
+with open("doc.pdf", "rb") as f:
+    r = requests.post("http://192.168.1.10:8765/ocr",
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
+
+■ Observações
+• Sem autenticação: use apenas em redes locais confiáveis e nunca exponha à Internet.
+• PDFs grandes demoram (de segundos a dezenas de segundos por página).
+
+── OCR / AI-OCR (pelo app) ──
+• OCR / Extração de texto: distingue texto incorporado e texto OCR, exporta JSON e pode rodar em segundo plano.
+  - Tesseract: japonês (horizontal/vertical), inglês, chinês (simplificado/tradicional), coreano, grego, russo, árabe, hebraico, matemática
+  - PaddleOCR: japonês (horizontal/vertical), inglês, chinês (simplificado/tradicional), coreano, russo (cirílico), árabe
+• Resumo de PDF e Prompt de IA: processamento por LLM do arquivo inteiro ou por página (OCR→LLM / Vision).
+• Por padrão o LLM é o servidor local do app complementar (com.micklab.llama), iniciado automaticamente se necessário. Servidores Ollama / compatíveis com OpenAI também são aceitos.
+
+── Converter e compor PDF ──
+• O original nunca é alterado; os resultados são salvos como arquivos novos (padrão «Download/PDFToolkit»).
+• Dividir, Mesclar, Reordenar, PDF para imagens (PNG/JPEG, DPI), Imagens para PDF.
+
+── Criar e editar PDF ──
+• Abra um PDF ou comece com uma página em branco. Adicione texto, imagens, formas, desenho e fundo; substitua ou exclua texto existente; gerencie camadas (seleção, ordem, exclusão).
+• «Adicionar/inserir página» e «Excluir esta página» gerenciam as páginas. «Aplicar e salvar» gera o PDF final.
+• Fontes: Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL). Baixadas na primeira seleção e depois funcionam offline. Árabe e hebraico (direita para esquerda) são ajustados automaticamente.
+
+── Configurações ──
+• Configurações de OCR e modelos: modelos Tesseract / PaddleOCR, fontes, conexão LLM.
+• Idioma: idioma da interface.
+• Manual / Política de privacidade / Licenças (texto copiável).
+
+── Rede ──
+• A rede é usada apenas no primeiro download de modelos/fontes, em requisições ao servidor LLM configurado (padrão 127.0.0.1) e em conexões recebidas pela API OCR. Sem anúncios e sem rastreamento.
 """.trimIndent()
 
 private val PRIVACY_PT = """
 ■ Política de privacidade
 
-• O processamento de PDF, imagens e OCR deste aplicativo é realizado em princípio no dispositivo. O conteúdo dos arquivos nunca é enviado aos nossos servidores nem coletado por eles.
-• Quando o servidor API OCR está ativado, os arquivos enviados por outros apps ou por dispositivos da LAN são processados no dispositivo e o resultado é devolvido ao remetente. Eles são descartados após o processamento e não são enviados a nós. A API não tem autenticação: ative-a apenas em redes confiáveis.
-• A comunicação de rede ocorre apenas nos seguintes casos:
+• O processamento de PDFs, imagens e OCR ocorre, em regra, no aparelho. O conteúdo dos arquivos nunca é enviado aos nossos servidores nem coletado.
+• Com o servidor API OCR ativado, arquivos enviados por outros apps do aparelho ou por dispositivos da LAN são processados no aparelho e o resultado é devolvido ao remetente. Depois são descartados; não são salvos nem enviados a nós. A API não tem autenticação: ative-a apenas em redes confiáveis.
+• A comunicação de rede só ocorre nestes casos:
   - Primeiro download de modelos OCR (Tesseract / PaddleOCR) ou fontes.
-  - Solicitações ao servidor LLM configurado ao usar «LLM Vision local» / «Resumo». O endpoint padrão está no dispositivo (127.0.0.1); se você especificar um servidor externo, imagens de página e texto extraído serão enviados a esse servidor. O destino depende de suas próprias configurações.
-  - Exibição de anúncios: este aplicativo usa o Google AdMob para veicular anúncios.
-• Os arquivos de entrada são somente leitura; o arquivo original nunca é sobrescrito. A saída é sempre criada como um novo arquivo.
-• Publicidade: este aplicativo usa o Google AdMob (fornecido pelo Google LLC). Para veicular anúncios, o Google pode coletar e usar o identificador de publicidade (AAID), endereço IP, informações do dispositivo e dados de uso. Esses dados são tratados pelo Google como terceiro de acordo com a política de privacidade do Google. O conteúdo dos seus arquivos nunca é enviado para fins publicitários.
-  - Uso de dados pelo Google: https://policies.google.com/technologies/partner-sites
-  - Você pode limitar a personalização de anúncios redefinindo/desativando seu ID de publicidade em «Configurações → Google → Anúncios» no seu dispositivo.
-• Além da veiculação de anúncios acima, o aplicativo não realiza nenhuma análise ou rastreamento próprios.
+  - Requisições ao servidor LLM configurado (Vision, resumo, prompt de IA, engine=llm). O padrão é o próprio aparelho (127.0.0.1); se você indicar um servidor externo, imagens das páginas e texto extraído são enviados a ele.
+  - Recebimento e resposta de conexões ao servidor API OCR.
+• Arquivos de entrada são somente leitura; a saída é sempre um arquivo novo.
+• Sem anúncios, sem coleta do ID de publicidade, sem análises nem rastreamento.
 
-Para perguntas, entre em contato com o provedor do aplicativo.
+Em caso de dúvidas, entre em contato com o fornecedor do app.
 """.trimIndent()
 
 private val LICENSES_PT = """
@@ -1071,7 +1135,6 @@ Este aplicativo usa os seguintes softwares de código aberto e fontes. Para o te
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • Modelos PaddleOCR (PP-OCR / distribuídos via RapidOCR) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — regido pelos termos do Google
 • Fontes (todas sob SIL Open Font License 1.1):
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -1091,86 +1154,111 @@ As fontes acima estão incluídas no aplicativo e incorporadas em PDFs sob SIL O
 // ── Chinese (Simplified) ──────────────────────────────────────────────────────
 
 private val MANUAL_ZH = """
-■ 用户手册
+■ 使用手册
 
-── 通用 ──
-• 主屏幕自上而下依次为：「OCR API 服务器（状态、启动/停止、端口、接入端点）」「OCR / AI-OCR」「转换与整合 PDF」「创建与编辑 PDF」「设置」「处理状态 / 日志」。点击标题可展开或收起并选择工具。
-• 输入文件为只读，原文件不会被修改。结果始终保存为新文件。
-• 在每个界面的「输出文件夹」中选择保存位置。默认保存到设备的「Download/PDFToolkit」。
-
-── 创建与编辑 PDF ──
-■ 编辑 PDF（添加文字/图像/图形/绘图，编辑现有文字）
-1) 通过「选择 PDF」打开 PDF，或通过「从空白页开始」创建空白页（可指定页面大小与背景色）。
-   • 打开现有 PDF 或新建时会出现提示：由于 PDF 格式的特性，添加、修改或移动文字可能会改变字体或格式。
-2) 用预览下方的「◀ 上一页 / 下一页 ▶」在页面间导航。
-3) 添加文字：在「文字」字段输入文字（允许换行），选择大小/颜色/样式/字体，然后点「添加」。文字出现在预览中，可拖动移动。
-4) 添加图像：在「图像」中选择图像，将其放置在预览中，可拖动移动，并可缩放和旋转。
-5) 添加图形：在「图形」中选择矩形/椭圆、边框颜色、填充和线宽，然后在画布上拖动绘制。
-6) 绘图：在「绘图」中选择画笔颜色和粗细，然后自由手绘。
-7) 背景色：在「背景」中选择颜色并「应用」，为整页铺上内容后方的背景色。
-8) 编辑现有文字：点击预览中的文字将其选中。输入「替换文字」或选择「删除原始文字」。也可更改大小/颜色/样式/字体。
-   • 若字符集和字体匹配，则就地替换。
-   • 对于无法显示的字符、移动或大小/颜色/字体/样式更改，将重新生成整个文字行并保留其原始格式（字体/大小/颜色/样式）；除非明确更改，否则保持原始外观。
-9) 图层：已添加/编辑的项目列于「图层」中。点击行选择，▲▼ 调整层叠顺序，× 删除。细的绘图难以点选，可从此列表中选择。
-10) 「应用」将当前编辑融入临时 PDF 并以真实外观刷新预览。图形和绘图在「应用」后仍作为图层保留（可继续选择/重排/删除），仅在最终保存时才合并。
-11) 「应用并保存」输出最终 PDF。若有未保存的更改而尝试返回，会先弹出确认。
-* 添加/编辑文字需要内嵌字体。可选择 Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2（均为 SIL OFL）。每种字体仅下载一次，之后可离线使用。
-
-── 转换与整合 PDF ──
-• 拆分（提取页面）：打开 PDF，选择页面，选「合并为一个 PDF」或「每页一个 PDF」后导出。
-• 合并：选择多个 PDF，整理顺序，合并为一个。
-• 重新排序：拖动缩略图更改页面顺序，保存为新 PDF。
-• PDF 转图像：将每页转换为 PNG / JPEG，可设置 DPI。
-• 图像转 PDF：选择多张图像，设置顺序，合并为一个 PDF。
-
-── OCR / AI-OCR ──
-• OCR / 文字提取：从 PDF/图像中提取文字，区分内嵌文字与 OCR，可导出为 JSON。引擎：Tesseract / PaddleOCR。大型文档可在后台处理。
-• PDF 摘要：用 LLM 对整个文件或逐页进行摘要。
-• 在「设置 → OCR 设置与模型」中下载模型并配置 LLM 连接。
-
-── 设置 ──
-• OCR 设置与模型：下载 Tesseract/PaddleOCR 模型和编辑字体，配置 LLM 连接。
-• 手册 / 隐私政策 / 许可证：本文档（每个界面均可复制正文）。
-
-── 离线使用 ──
-• PDF 和图像处理完全在设备上完成。网络仅用于模型/字体的首次下载和 LLM 请求（默认 LLM 端点为设备本地 127.0.0.1）。
+── 入门 ──
+• 本应用将 Android 设备变成「OCR API 服务器」：通过 HTTP 发送 PDF 或图片，即以 JSON 返回识别出的文字。OCR 在设备端执行（Tesseract / PaddleOCR / 本地 LLM Vision）。
+• 主页从上到下依次为：「OCR API 服务器（状态、启动/停止、端口、连接地址）」「OCR / AI-OCR」「PDF 转换与编排」「PDF 创建与编辑」「设置」「处理状态 / 日志」。
+• 请先在「设置 → OCR 设置与模型管理」中下载所需语言的 OCR 模型（仅首次联网）。
+• 本应用不含广告。
 
 ── OCR API 服务器 ──
-点击主屏幕顶部的「启动 API」，本设备即成为 OCR API 服务器：发送 PDF 或图像，以 JSON 返回文字信息。设备内的其他应用及局域网内的其他设备均可使用。
+■ 启动 / 停止
+1) 点击主页顶部的「启动 API」。会显示连接地址（如 http://192.168.1.10:8765/ocr），点击即可复制。
+2) 同一设备：http://127.0.0.1:<端口>；同一 Wi-Fi：http://<设备IP>:<端口>。
+3) 停止：「停止 API」、通知中的「停止」或「退出」。端口（默认 8765）可在停止时修改。「处理状态 / 日志」显示启动、请求和错误记录。
 
-■ 常驻运行：启动后即使关闭应用也会作为带通知的后台服务持续运行，进程被终止或设备重启后自动恢复。仅在点击「停止 API」「退出」或通知中的「停止」时停止。允许排除电池优化可提高稳定性。
+■ 常驻运行
+• 启动后会以带通知的后台服务持续运行；关闭应用、进程被结束或设备重启后会自动恢复，看门狗会在停止时将其拉起。
+• 允许「排除电池优化」可提高稳定性。处理请求期间设备保持唤醒（熄屏也能继续 OCR）。
 
-■ 由其他应用启用（Intent）
+■ 从其他应用启动 / 停止（Intent）
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  若厂商的自启动管控（如 ZTE/Nubia「AutoLaunch」）拒绝直接启动服务，请使用不可见的启动 Activity：
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ 端点：POST http://<设备IP>:<端口>/ocr
-■ 格式：multipart/form-data — 字段：file（必填）、engine（可选）、lang（可选）
-■ 响应：{"pages":[...],"engine":"...","languages":[...],"pageCount":1}
-■ 示例：curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=chi_sim"
-■ 健康检查：GET http://<IP>:<端口>/health → {"status":"ok"}
-■ 注意：仅在受信任的局域网中使用（无身份验证）。
+■ 接口
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
+
+■ 请求（字段）
+  Content-Type: multipart/form-data
+    file   （必填）  image (PNG/JPEG/WebP/BMP) / PDF
+    engine （可选）  tesseract (默认) | paddleocr | llm
+    lang   （可选）  eng (默认) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    （可选）  36-600 (默认 150, PDF)
+
+■ 响应（HTTP 200）
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks：每行识别文字及其位置。box 为 OCR 图像（width × height；PDF 为按 dpi 渲染后的尺寸）上的像素坐标，原点在左上角。LLM Vision 没有位置信息，省略 box。
+■ 错误: HTTP 400 / 500 + {"error":"..."}
+
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
+
+■ Python
+import requests
+with open("doc.pdf", "rb") as f:
+    r = requests.post("http://192.168.1.10:8765/ocr",
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
+
+■ 注意事项
+• 无身份验证：仅在可信的局域网内使用，切勿暴露到互联网。
+• 大型 PDF 需要较长时间（每页数秒至数十秒）。
+
+── OCR / AI-OCR（在应用内执行）──
+• OCR / 文本提取：区分内嵌文字与 OCR 文字，可输出 JSON，支持后台执行。
+  - Tesseract：日语（横排/竖排）、英语、中文（简体/繁体）、韩语、希腊语、俄语、阿拉伯语、希伯来语、数学公式
+  - PaddleOCR：日语（横排/竖排）、英语、中文（简体/繁体）、韩语、俄语（西里尔）、阿拉伯语
+• PDF 摘要与 AI 提示词：对整个文件或逐页进行 LLM 处理（OCR→LLM / Vision）。
+• LLM 默认连接配套应用（com.micklab.llama）的本机服务器，未运行时会尝试自动启动。也可指定 Ollama / OpenAI 兼容服务器。
+
+── PDF 转换与编排 ──
+• 不会修改原文件；结果始终另存为新文件（默认「Download/PDFToolkit」）。
+• 拆分、合并、重新排序、PDF 转图片（PNG/JPEG，可设 DPI）、图片转 PDF。
+
+── PDF 创建与编辑 ──
+• 打开 PDF 或从空白页开始。添加文字、图片、图形、手绘和背景；替换或删除现有文字；管理图层（选择、顺序、删除）。
+• 「添加/插入页面」与「删除此页」用于管理页面。「应用并保存」输出最终 PDF。
+• 字体：Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL)。首次选择时下载，之后可离线使用。阿拉伯语和希伯来语（从右到左）会自动整形。
+
+── 设置 ──
+• OCR 设置与模型管理：Tesseract / PaddleOCR 模型、字体、LLM 连接。
+• 语言：切换应用显示语言。
+• 使用手册 / 隐私政策 / 版权声明（可复制正文）。
+
+── 网络 ──
+• 仅在首次下载模型/字体、向设置的 LLM 服务器发送请求（默认 127.0.0.1）以及接收 OCR API 连接时使用网络。无广告、无跟踪。
 """.trimIndent()
 
 private val PRIVACY_ZH = """
 ■ 隐私政策
 
-• 本应用的 PDF、图像和 OCR 处理原则上在设备上完成。文件内容不会发送到我们的服务器或被收集。
-• 启用 OCR API 服务器后，设备内其他应用或局域网内设备发送的文件将在本设备上处理，并将结果返回给发送方。文件在处理后即被丢弃，不会保存或发送给我们。API 没有身份验证，请仅在受信任的网络中启用。
+• 本应用的 PDF、图片和 OCR 处理原则上在设备上完成。文件内容绝不会发送到我们的服务器或被收集。
+• 启用 OCR API 服务器后，设备上其他应用或局域网设备发送的文件会在本设备上处理，并将结果返回给发送方。处理后即丢弃，不会保存或发送给我们。API 没有身份验证，请仅在可信网络中启用。
 • 仅在以下情况下进行网络通信：
   - 首次下载 OCR 模型（Tesseract / PaddleOCR）或字体。
-  - 使用「本地 LLM Vision」/「摘要」时向您配置的 LLM 服务器发送请求。默认端点在设备本地（127.0.0.1），但如果您指定了外部服务器，页面图像和提取文字将发送到该服务器。目标取决于您自己的设置。
-  - 广告展示：本应用使用 Google AdMob 投放广告。
-• 输入文件为只读；原文件不会被覆写。输出始终创建为新文件。
-• 广告：本应用使用 Google AdMob（由 Google LLC 提供）。为投放广告，Google 可能收集和使用广告标识符（AAID）、IP 地址、设备信息和使用数据。这些数据由 Google 作为第三方根据 Google 隐私政策处理。您的文件内容不会因广告目的而发送。
-  - Google 的数据使用：https://policies.google.com/technologies/partner-sites
-  - 您可以在设备「设置 → Google → 广告」中重置/选择退出广告 ID 来限制广告个性化。
-• 除上述广告投放外，应用不进行任何自有分析或追踪。
+  - 使用 LLM（Vision、摘要、AI 提示词、engine=llm）时向你设置的 LLM 服务器发送请求。默认在本机（127.0.0.1）；若指定外部服务器，页面图像和提取的文字将发送到该服务器。
+  - 接收并响应对 OCR API 服务器的连接。
+• 输入文件仅读取，输出始终为新文件。
+• 不显示广告，不收集广告 ID，不进行任何分析或跟踪。
 
-如有疑问，请联系应用提供商。
+如有疑问，请联系应用提供者。
 """.trimIndent()
 
 private val LICENSES_ZH = """
@@ -1182,7 +1270,6 @@ private val LICENSES_ZH = """
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • PaddleOCR 模型 (PP-OCR / 通过 RapidOCR 分发) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — 受 Google 条款约束
 • 字体（均为 SIL Open Font License 1.1）：
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR
@@ -1202,86 +1289,111 @@ private val LICENSES_ZH = """
 // ── Korean ────────────────────────────────────────────────────────────────────
 
 private val MANUAL_KO = """
-■ 사용자 매뉴얼
+■ 사용 설명서
 
-── 공통 ──
-• 홈 화면은 위에서부터 「OCR API 서버(상태, 시작/중지, 포트, 엔드포인트)」「OCR / AI-OCR」「PDF 변환 및 구성」「PDF 만들기 및 편집」「설정」「처리 상태 / 로그」 순으로 표시됩니다. 제목을 탭하면 펼치거나 접을 수 있습니다.
-• 입력 파일은 읽기 전용이며, 원본 파일은 변경되지 않습니다. 결과는 항상 새 파일로 저장됩니다.
-• 각 화면의 「출력 폴더」에서 저장 위치를 선택하세요. 미설정 시 기기의 「Download/PDFToolkit」에 저장됩니다.
-
-── PDF 만들기 및 편집 ──
-■ PDF 편집(텍스트/이미지/도형/그리기 추가, 기존 텍스트 편집)
-1) 「PDF 선택」으로 PDF를 열거나 「빈 페이지에서 시작」으로 빈 페이지를 만드세요(용지 크기와 배경색 지정).
-   • 기존 PDF를 열거나 새로 만들 때, PDF 형식의 특성상 텍스트를 추가·변경·이동하면 글꼴이나 서식이 달라질 수 있다는 안내가 표시됩니다.
-2) 미리 보기 아래의 「◀ 이전 / 다음 ▶」으로 페이지를 이동합니다.
-3) 텍스트 추가: 「텍스트」 필드에 입력(줄 바꿈 허용), 크기/색상/스타일/폰트 선택 후 「추가」. 미리 보기에 배치되며 드래그로 이동 가능합니다.
-4) 이미지 추가: 「이미지」에서 이미지를 선택하면 미리 보기에 배치됩니다. 드래그로 이동하고 확대/축소·회전할 수 있습니다.
-5) 도형 추가: 「도형」에서 사각형/타원, 선 색상, 채우기, 선 두께를 선택한 뒤 캔버스를 드래그하여 그립니다.
-6) 그리기: 「그리기」에서 브러시 색상과 두께를 선택해 자유롭게 그립니다.
-7) 배경색: 「배경」에서 색을 선택하고 「적용」하면 페이지 전체 내용 뒤에 배경색을 깝니다.
-8) 기존 텍스트 편집: 미리 보기의 텍스트를 탭하여 선택합니다. 「대체 텍스트」를 입력하거나 「원본 텍스트 삭제」를 선택하세요. 크기/색상/스타일/폰트도 변경할 수 있습니다.
-   • 문자 집합과 폰트가 일치하면 같은 위치에 대체됩니다.
-   • 표시할 수 없는 문자, 이동, 크기/색상/폰트/스타일 변경 시에는 전체 텍스트 줄이 재생성되며 원본 서식(폰트/크기/색상/스타일)을 유지합니다. 명시적으로 변경하지 않는 한 원래 모습이 유지됩니다.
-9) 레이어: 추가/편집한 항목이 「레이어」에 나열됩니다. 행을 탭하여 선택, ▲▼로 겹침 순서 변경, ×로 삭제합니다. 가는 그리기는 탭 선택이 어려우므로 이 목록에서 선택하세요.
-10) 「적용」을 누르면 현재 편집이 임시 PDF에 반영되고 실제 모습으로 미리 보기가 업데이트됩니다. 도형과 그리기는 「적용」 후에도 레이어로 남아 선택·순서 변경·삭제할 수 있으며, 최종 저장 시에만 병합됩니다.
-11) 「적용 및 저장」으로 최종 PDF를 출력합니다. 저장하지 않은 변경이 있는 상태로 돌아가려 하면 먼저 확인을 요청합니다.
-* 텍스트 추가/편집에는 내장 폰트가 필요합니다. Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2(모두 SIL OFL) 중에서 선택하세요. 각 폰트는 최초 한 번만 다운로드되며 이후 오프라인으로 사용 가능합니다.
-
-── PDF 변환 및 구성 ──
-• 분할(페이지 추출): PDF를 열고 페이지를 선택한 뒤 「하나의 PDF로 합치기」 또는 「페이지당 PDF 하나」를 선택하여 내보냅니다.
-• 병합: 여러 PDF를 선택하고 순서를 정한 뒤 하나로 병합합니다.
-• 재정렬: 썸네일을 드래그하여 페이지 순서를 바꾸고 새 PDF로 저장합니다.
-• PDF를 이미지로: 각 페이지를 PNG / JPEG로 변환합니다. DPI를 지정할 수 있습니다.
-• 이미지를 PDF로: 여러 이미지를 선택하고 순서를 지정하여 하나의 PDF로 합칩니다.
-
-── OCR / AI-OCR ──
-• OCR / 텍스트 추출: PDF/이미지에서 텍스트를 추출합니다. 내장 텍스트와 OCR를 구분하며 JSON으로도 출력할 수 있습니다. 엔진: Tesseract / PaddleOCR. 대용량 문서는 백그라운드 실행이 가능합니다.
-• PDF 요약: LLM으로 전체 파일 또는 페이지별 요약을 생성합니다.
-• 모델 다운로드 및 LLM 연결 설정은 「설정 → OCR 설정 및 모델」에서 합니다.
-
-── 설정 ──
-• OCR 설정 및 모델: Tesseract/PaddleOCR 모델과 편집용 폰트를 다운로드하고 LLM 연결을 설정합니다.
-• 매뉴얼 / 개인정보 처리방침 / 라이선스: 본 문서(각 화면에서 본문 복사 가능).
-
-── 오프라인 사용 ──
-• PDF 및 이미지 처리는 기기 내에서 완결됩니다. 네트워크는 모델/폰트의 최초 다운로드와 LLM 요청 시에만 사용됩니다(기본 LLM 엔드포인트는 기기 내 127.0.0.1).
+── 시작하기 ──
+• 이 앱은 Android 기기를 「OCR API 서버」로 만듭니다. HTTP로 PDF나 이미지를 보내면 인식한 텍스트를 JSON으로 반환합니다. OCR은 기기 내(Tesseract / PaddleOCR / 로컬 LLM Vision)에서 실행됩니다.
+• 홈은 위에서부터 「OCR API 서버(상태·시작/중지·포트·접속 주소)」「OCR / AI-OCR」「PDF 변환 및 구성」「PDF 작성 및 편집」「환경 설정」「처리 상태 / 로그」 순서입니다.
+• 먼저 「환경 설정 → OCR 설정 및 모델 관리」에서 필요한 언어의 OCR 모델을 다운로드하세요(최초 1회).
+• 이 앱에는 광고가 없습니다.
 
 ── OCR API 서버 ──
-홈 화면 상단의 「API 시작」을 누르면 이 기기가 OCR API 서버가 됩니다. PDF나 이미지를 보내면 문자 정보를 JSON으로 반환합니다.
+■ 시작 / 중지
+1) 홈 상단의 「API 시작」을 누릅니다. 접속 주소(예: http://192.168.1.10:8765/ocr)가 표시되며 탭하면 복사됩니다.
+2) 같은 기기: http://127.0.0.1:<포트>, 같은 Wi-Fi: http://<기기IP>:<포트>.
+3) 중지: 「API 중지」, 알림의 「중지」 또는 「종료」. 포트(기본 8765)는 중지 상태에서 변경할 수 있습니다. 「처리 상태 / 로그」에 시작·요청·오류 기록이 표시됩니다.
 
-■ 상시 가동: 한 번 시작하면 앱을 닫아도 알림이 있는 백그라운드 서비스로 계속 동작하며, 프로세스 종료나 재부팅 후에도 자동으로 재개됩니다. 「API 중지」「종료」 또는 알림의 「중지」를 눌렀을 때만 멈춥니다. 배터리 최적화에서 제외하면 더 안정적입니다.
+■ 상시 실행
+• 한 번 시작하면 알림이 있는 백그라운드 서비스로 계속 실행되며, 앱 종료·프로세스 종료·재부팅 후에도 자동으로 다시 시작됩니다. 워치독이 중지를 감지해 복구합니다.
+• 「배터리 최적화에서 제외」를 허용하면 안정성이 높아집니다. 요청 처리 중에는 기기가 깨어 있어 화면이 꺼져도 OCR이 계속됩니다.
 
-■ 다른 앱에서 활성화(Intent)
+■ 다른 앱에서 시작 / 중지(Intent)
   component: com.micklab.pdf / com.micklab.pdf.api.OcrApiService
-  START: action = com.micklab.pdf.START_SERVICE  (int extra "port")
+  START: action = com.micklab.pdf.START_SERVICE  (int extra "port", 1024-65535)
   STOP : action = com.micklab.pdf.STOP_SERVICE
   startForegroundService(intent)  /  <queries><package android:name="com.micklab.pdf"/></queries>
   adb shell am start-foreground-service -n com.micklab.pdf/.api.OcrApiService -a com.micklab.pdf.START_SERVICE --ei port 8765
+  제조사의 자동 실행 제한(예: ZTE/Nubia 「AutoLaunch」)으로 서비스 직접 시작이 거부되는 기기에서는 보이지 않는 시작용 Activity를 사용합니다:
+  component: com.micklab.pdf / com.micklab.pdf.api.ApiStartActivity
+  action = com.micklab.pdf.START_SERVICE (int extra "port")  →  startActivity(intent)
 
-■ 엔드포인트: POST http://<기기IP>:<포트>/ocr
-■ 형식: multipart/form-data — 필드: file(필수), engine(선택), lang(선택)
-■ 응답: {"pages":[...],"engine":"...","languages":[...],"pageCount":1}
-■ 예시: curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=kor"
-■ 상태 확인: GET http://<IP>:<포트>/health → {"status":"ok"}
-■ 주의: 신뢰할 수 있는 로컬 네트워크에서만 사용하세요(인증 없음).
+■ 엔드포인트
+  POST http://<IP>:<port>/ocr
+  POST http://127.0.0.1:<port>/ocr
+  GET  http://<IP>:<port>/health  → {"status":"ok"}
+
+■ 요청(필드)
+  Content-Type: multipart/form-data
+    file   (필수)  image (PNG/JPEG/WebP/BMP) / PDF
+    engine (선택)  tesseract (기본) | paddleocr | llm
+    lang   (선택)  eng (기본) / jpn / jpn_vert / jpn,eng / chi_sim / chi_tra / kor / rus / ara
+    dpi    (선택)  36-600 (기본 150, PDF)
+
+■ 응답(HTTP 200)
+  { "pages": [ { "page": 1, "text": "...", "confidence": 0.92, "source": "OCR",
+                 "width": 1080, "height": 2400,
+                 "blocks": [ { "text": "...", "confidence": 0.95,
+                               "box": { "left": 40, "top": 120, "right": 620, "bottom": 168 } } ] } ],
+    "engine": "Tesseract", "languages": ["eng"], "dpi": 150, "pageCount": 1 }
+• blocks: 줄마다 인식한 텍스트와 위치. box는 OCR 이미지(width × height, PDF는 dpi로 렌더링한 크기) 위의 픽셀 좌표이며 원점은 왼쪽 위입니다. LLM Vision은 위치가 없어 box를 생략합니다.
+■ 오류: HTTP 400 / 500 + {"error":"..."}
+
+■ curl
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@doc.pdf" -F "lang=eng" -F "dpi=300"
+curl -X POST http://192.168.1.10:8765/ocr -F "file=@img.png" -F "engine=paddleocr" -F "lang=chi_sim"
+
+■ Python
+import requests
+with open("doc.pdf", "rb") as f:
+    r = requests.post("http://192.168.1.10:8765/ocr",
+        files={"file": ("doc.pdf", f, "application/pdf")},
+        data={"engine": "tesseract", "lang": "eng"})
+for page in r.json()["pages"]:
+    for b in page["blocks"]:
+        print(b.get("box"), b["text"])
+
+■ 주의 사항
+• 인증이 없습니다. 신뢰할 수 있는 로컬 네트워크에서만 사용하고 인터넷에 노출하지 마세요.
+• 큰 PDF는 시간이 걸립니다(페이지당 수 초~수십 초).
+
+── OCR / AI-OCR(앱에서 실행) ──
+• OCR / 텍스트 추출: 내장 텍스트와 OCR 텍스트를 구분하고 JSON으로 출력하며 백그라운드 실행이 가능합니다.
+  - Tesseract: 일본어(가로/세로), 영어, 중국어(간체/번체), 한국어, 그리스어, 러시아어, 아랍어, 히브리어, 수식
+  - PaddleOCR: 일본어(가로/세로), 영어, 중국어(간체/번체), 한국어, 러시아어(키릴), 아랍어
+• PDF 요약과 AI 프롬프트: 파일 전체 또는 페이지별 LLM 처리(OCR→LLM / Vision).
+• LLM은 기본적으로 컴패니언 앱(com.micklab.llama)의 기기 내 서버에 연결하며, 꺼져 있으면 자동 시작을 시도합니다. Ollama / OpenAI 호환 서버도 지정할 수 있습니다.
+
+── PDF 변환 및 구성 ──
+• 원본은 변경하지 않으며 결과는 항상 새 파일로 저장합니다(기본 「Download/PDFToolkit」).
+• 분할, 병합, 순서 변경, PDF를 이미지로(PNG/JPEG, DPI), 이미지를 PDF로.
+
+── PDF 작성 및 편집 ──
+• PDF를 열거나 빈 페이지에서 시작합니다. 텍스트·이미지·도형·그리기·배경을 추가하고, 기존 텍스트를 바꾸거나 삭제하며, 레이어(선택·순서·삭제)를 관리합니다.
+• 「페이지 추가/삽입」과 「이 페이지 삭제」로 페이지를 관리합니다. 「적용 후 저장」으로 최종 PDF를 출력합니다.
+• 글꼴: Noto Sans JP / Noto Serif JP / M PLUS Rounded 1c / Zen Kaku Gothic New / Klee One / Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR / Noto Sans Arabic / Noto Sans Hebrew / Noto Sans Math / Noto Sans Symbols 2 (SIL OFL). 처음 선택할 때 다운로드하며 이후 오프라인으로 사용합니다. 아랍어·히브리어(오른쪽→왼쪽)는 자동으로 처리됩니다.
+
+── 환경 설정 ──
+• OCR 설정 및 모델 관리: Tesseract / PaddleOCR 모델, 글꼴, LLM 연결.
+• 언어: 앱 표시 언어 전환.
+• 사용 설명서 / 개인정보처리방침 / 저작권 표시(본문 복사 가능).
+
+── 네트워크 ──
+• 모델·글꼴의 최초 다운로드, 설정한 LLM 서버로의 요청(기본 127.0.0.1), OCR API로 들어오는 연결에만 네트워크를 사용합니다. 광고와 추적이 없습니다.
 """.trimIndent()
 
 private val PRIVACY_KO = """
-■ 개인정보 처리방침
+■ 개인정보처리방침
 
-• 이 앱의 PDF, 이미지, OCR 처리는 원칙적으로 기기 내에서 완결됩니다. 파일 내용은 당사 서버로 전송되거나 수집되지 않습니다.
-• OCR API 서버를 활성화하면 기기 내 다른 앱이나 LAN의 기기가 보낸 파일을 기기 내에서 처리하고 결과를 보낸 쪽에 반환합니다. 받은 파일은 처리 후 폐기되며 저장하거나 당사로 전송하지 않습니다. API에는 인증이 없으므로 신뢰할 수 있는 네트워크에서만 활성화하세요.
-• 네트워크 통신은 다음의 경우에만 발생합니다:
-  - OCR 모델(Tesseract / PaddleOCR) 또는 폰트의 최초 다운로드.
-  - 「로컬 LLM Vision」/「요약」 사용 시 설정한 LLM 서버로의 요청. 기본 엔드포인트는 기기 내(127.0.0.1)이지만, 외부 서버를 지정한 경우 페이지 이미지와 추출된 텍스트가 해당 서버로 전송됩니다. 목적지는 사용자의 설정에 따릅니다.
-  - 광고 표시: 이 앱은 광고를 제공하기 위해 Google AdMob을 사용합니다.
-• 입력 파일은 읽기 전용이며, 원본 파일은 절대 덮어쓰지 않습니다. 출력은 항상 새 파일로 생성됩니다.
-• 광고: 이 앱은 Google AdMob(Google LLC 제공)을 사용합니다. 광고 제공을 위해 Google은 광고 식별자(AAID), IP 주소, 기기 정보, 사용 데이터를 수집하고 사용할 수 있습니다. 이 데이터는 Google의 개인정보 처리방침에 따라 제3자인 Google이 처리합니다. 파일 내용은 광고 목적으로 전송되지 않습니다.
-  - Google의 데이터 사용: https://policies.google.com/technologies/partner-sites
-  - 기기의 「설정 → Google → 광고」에서 광고 ID를 재설정/옵트아웃하여 광고 개인화를 제한할 수 있습니다.
-• 위의 광고 제공을 제외하고, 앱은 자체 분석이나 추적을 수행하지 않습니다.
+• 이 앱의 PDF·이미지·OCR 처리는 원칙적으로 기기 내에서 완료됩니다. 파일 내용을 당사 서버로 전송하거나 수집하지 않습니다.
+• OCR API 서버를 활성화하면 기기 내 다른 앱이나 LAN의 기기가 보낸 파일을 기기에서 처리하고 결과를 보낸 쪽에 반환합니다. 처리 후 폐기하며 저장하거나 당사로 전송하지 않습니다. API에는 인증이 없으므로 신뢰할 수 있는 네트워크에서만 활성화하세요.
+• 네트워크 통신은 다음 경우에만 발생합니다:
+  - OCR 모델(Tesseract / PaddleOCR) 또는 글꼴의 최초 다운로드.
+  - LLM(Vision, 요약, AI 프롬프트, engine=llm) 사용 시 설정한 LLM 서버로의 요청. 기본값은 기기 내(127.0.0.1)이며, 외부 서버를 지정하면 페이지 이미지와 추출 텍스트가 해당 서버로 전송됩니다.
+  - OCR API 서버로의 연결 수신 및 응답.
+• 입력 파일은 읽기 전용이며 출력은 항상 새 파일입니다.
+• 광고를 표시하지 않으며 광고 ID 수집, 분석, 추적을 하지 않습니다.
 
-문의 사항은 앱 제공자에게 연락하세요.
+문의 사항은 앱 제공자에게 연락해 주세요.
 """.trimIndent()
 
 private val LICENSES_KO = """
@@ -1293,7 +1405,6 @@ private val LICENSES_KO = """
 • Tesseract OCR (tesseract4android) — Apache License 2.0
 • ONNX Runtime (onnxruntime-android) — MIT License
 • PaddleOCR 모델 (PP-OCR / RapidOCR 경유 배포) — Apache License 2.0
-• Google Mobile Ads SDK (play-services-ads) / User Messaging Platform (UMP) — Google 약관 적용
 • 폰트(모두 SIL Open Font License 1.1):
   - Noto Sans JP / Noto Serif JP
   - Noto Sans / Noto Sans SC / Noto Sans TC / Noto Sans KR

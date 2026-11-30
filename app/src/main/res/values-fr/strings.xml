@@ -375,7 +375,6 @@
 
     <!-- Documents -->
     <string name="doc_copy_body">Copier le contenu</string>
-    <string name="doc_ad_privacy_options">Options de confidentialité des annonces</string>
 
     <!-- ViewModel status / error messages -->
     <string name="vm_split_no_pages">Sélectionnez des pages à extraire</string>
